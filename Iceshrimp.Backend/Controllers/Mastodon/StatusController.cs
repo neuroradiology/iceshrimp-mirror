@@ -98,6 +98,8 @@ public class StatusController(
 		if (note.IsPureRenote)
 			return await GetStatusContext(note.RenoteId!);
 
+		var backfill_task = user != null ? noteSvc.EnqueueBackfillTaskAsync(note, user) : null;
+
 		var ancestors = await db.NoteAncestors(id, maxAncestors)
 		                        .IncludeCommonProperties()
 		                        .EnsureVisibleFor(user)
@@ -113,7 +115,7 @@ public class StatusController(
 		                          .PrecomputeVisibilities(user)
 		                          .RenderAllForMastodonAsync(noteRenderer, user, Filter.FilterContext.Threads);
 
-		if (user != null) await noteSvc.EnqueueBackfillTaskAsync(note, user);
+		if (backfill_task != null) await backfill_task;
 
 		return new StatusContext
 		{

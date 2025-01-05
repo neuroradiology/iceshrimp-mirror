@@ -121,6 +121,8 @@ public class NoteController(
 		                   .FirstOrDefaultAsync() ??
 		           throw GracefulException.NotFound("Note not found");
 
+		var backfill_task = user != null ? noteSvc.EnqueueBackfillTaskAsync(note, user) : null;
+
 		var hits = await db.NoteDescendants(note, depth ?? 20, 100)
 		                   .Include(p => p.User.UserProfile)
 		                   .Include(p => p.Reply!.User.UserProfile)
@@ -137,7 +139,7 @@ public class NoteController(
 		foreach (var item in res.Where(p => p.Reply != null && res.Any(i => i.Id == p.Reply.Id)))
 			item.Reply = null;
 
-		if (user != null) await noteSvc.EnqueueBackfillTaskAsync(note, user);
+		if (backfill_task != null) await backfill_task;
 
 		return res.OrderDescendants();
 	}
