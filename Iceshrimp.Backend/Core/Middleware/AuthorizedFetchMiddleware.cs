@@ -47,7 +47,8 @@ public class AuthorizedFetchMiddleware(
 
 		//TODO: cache this somewhere
 		var instanceActorUri = $"/users/{(await systemUserSvc.GetInstanceActorAsync()).Id}";
-		if (request.Path.Value == instanceActorUri)
+		var relayActorUri = $"/users/{(await systemUserSvc.GetRelayActorAsync()).Id}";
+		if (request.Path.Value == instanceActorUri || request.Path.Value == relayActorUri)
 		{
 			await next(ctx);
 			return;
