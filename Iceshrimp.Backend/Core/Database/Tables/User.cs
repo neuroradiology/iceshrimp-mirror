@@ -629,7 +629,7 @@ public class User : IEntity
 	public string GetIdenticonUrl(string webDomain) => $"https://{webDomain}{IdenticonUrlPath}";
 
 	public string GetAvatarUrl(Config.InstanceSection config)
-		=> $"https://{config.WebDomain}/avatars/{Id}/{AvatarId ?? "identicon"}";
+		=> $"https://{config.WebDomain}/avatars/{Id}/{AvatarId ?? "identicon.png"}";
 
 	public string? GetBannerUrl(Config.InstanceSection config)
 		=> BannerId != null ? $"https://{config.WebDomain}/banners/{Id}/{BannerId}" : null;
