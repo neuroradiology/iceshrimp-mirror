@@ -237,20 +237,30 @@ public class ActivityPubController(
 			throw new PublicPreviewDisabledException();
 
 		var notes = await db.Notes.Where(p => p.UserId == id)
-		                    .Include(p => p.User)
-		                    .Include(p => p.Renote)
+		                    .IncludeCommonProperties()
 		                    .EnsureVisibleFor(actor)
 		                    .Paginate(new PaginationQuery { MaxId = maxId }, 20, 20)
 		                    .ToArrayAsync();
 
 		var noteActor = userRenderer.RenderLite(user);
-		var rendered = notes.Select(note => note is { IsPureRenote: true, Renote: not null }
-			                            ? (ASObject)ActivityPub.ActivityRenderer.RenderAnnounce(noteRenderer.RenderLite(note.Renote),
-					                             note.GetPublicUri(config.Value), noteActor,
-					                             note.Visibility,
-					                             note.User.GetPublicUri(config.Value) + "/followers", note.CreatedAt)
-			                            : ActivityPub.ActivityRenderer.RenderCreate(noteRenderer.RenderLite(note), noteActor))
-		                    .ToList();
+
+		var rendered = new List<ASObject>();
+		foreach (var note in notes)
+		{
+			if (note is { IsPureRenote: true, Renote: not null })
+			{
+				rendered.Add(ActivityPub.ActivityRenderer.RenderAnnounce(noteRenderer.RenderLite(note.Renote),
+                              					                         note.GetPublicUri(config.Value), noteActor,
+                              					                         note.Visibility,
+                              					                         note.User.GetPublicUri(config.Value) + "/followers",
+				                                                         note.CreatedAt));
+			}
+			else
+			{
+				// TODO: we may need a NoteRenderer.RenderManyAsync for performance
+				rendered.Add(ActivityPub.ActivityRenderer.RenderCreate(await noteRenderer.RenderAsync(note), noteActor));
+			}
+		}
 
 		var last = notes.LastOrDefault();
 		var res = new ASOrderedCollectionPage
