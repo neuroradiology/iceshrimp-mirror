@@ -6,8 +6,11 @@
     word-break: break-word;
 }
 
+.fields,
 .data {
     margin: 1rem 0;
+    background-color: var(--background-color);
+    border-radius: .5rem;
 }
 
 .metadata {
@@ -22,12 +25,14 @@
         display: flex;
         column-gap: 0.5rem;
         margin: 0.2rem 0;
-    
+        padding: .7rem 1rem;
+        border-bottom: solid 2px var(--foreground-color);
+
         .field-name {
             font-weight: 600;
             width: 10rem;
             word-wrap: break-word;
-            
+
             .icon-wrapper {
                 vertical-align: text-bottom;
             }
@@ -46,6 +51,7 @@
 
 .section {
     text-align: center;
+
     .field-data {
         font-weight: 600;
     }
@@ -68,6 +74,7 @@
 }
 
 ::deep {
+
     /* For some reason ph-lock aligns differently than the other icons. This fixes that */
     .badge .icon-wrapper:has(.ph-lock) {
         align-self: center;
@@ -77,18 +84,18 @@
 @media (max-width: 640px) {
     ::deep .field {
         flex-direction: column;
-        
+
         .field-name {
             width: auto;
         }
     }
-    
+
     ::deep .field .field-value {
         width: auto;
     }
-    
+
     ::deep {
-        .field + .field {
+        .field+.field {
             margin-top: 0.5rem;
         }
     }
