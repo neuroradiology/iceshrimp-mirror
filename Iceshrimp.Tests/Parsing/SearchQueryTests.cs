@@ -218,7 +218,7 @@ public class SearchQueryTests
 		var key = negated ? "-visibility" : "visibility";
 		List<string> candidates =
 		[
-			"public", "home", "unlisted", "followers", "direct", "specified", "local"
+			"public", "home", "unlisted", "followers", "private", "direct", "specified", "mentioned", "local"
 		];
 		var results = candidates.Select(v => $"{key}:{v}").SelectMany(p => SearchQueryParser.Parse(p)).ToList();
 		List<ISearchQueryFilter> expectedResults =
@@ -227,6 +227,8 @@ public class SearchQueryTests
 			new VisibilityFilter(negated, VisibilityFilterType.Home),
 			new VisibilityFilter(negated, VisibilityFilterType.Home),
 			new VisibilityFilter(negated, VisibilityFilterType.Followers),
+			new VisibilityFilter(negated, VisibilityFilterType.Followers),
+			new VisibilityFilter(negated, VisibilityFilterType.Specified),
 			new VisibilityFilter(negated, VisibilityFilterType.Specified),
 			new VisibilityFilter(negated, VisibilityFilterType.Specified),
 			new VisibilityFilter(negated, VisibilityFilterType.Local)

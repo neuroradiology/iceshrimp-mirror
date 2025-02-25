@@ -73,8 +73,10 @@ public record VisibilityFilter(bool Negated, VisibilityFilterType Value) : ISear
 			"home"      => VisibilityFilterType.Home,
 			"unlisted"  => VisibilityFilterType.Home,
 			"followers" => VisibilityFilterType.Followers,
+			"private"   => VisibilityFilterType.Followers,
 			"direct"    => VisibilityFilterType.Specified,
 			"specified" => VisibilityFilterType.Specified,
+			"mentioned" => VisibilityFilterType.Specified,
 			"local"     => VisibilityFilterType.Local,
 			_           => null
 		};
