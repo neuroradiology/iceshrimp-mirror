@@ -35,6 +35,7 @@ public static class QueryableFtsExtensions
 			InstanceFilter instanceFilter     => current.ApplyInstanceFilter(instanceFilter, config),
 			MentionFilter mentionFilter       => current.ApplyMentionFilter(mentionFilter, config, db),
 			MiscFilter miscFilter             => current.ApplyMiscFilter(miscFilter, user),
+			VisibilityFilter visibilityFilter => current.ApplyVisibilityFilter(visibilityFilter),
 			ReplyFilter replyFilter           => current.ApplyReplyFilter(replyFilter, config, db),
 			CwFilter cwFilter                 => current.ApplyCwFilter(cwFilter, caseSensitivity, matchType),
 			WordFilter wordFilter             => current.ApplyWordFilter(wordFilter, caseSensitivity, matchType),
@@ -163,6 +164,19 @@ public static class QueryableFtsExtensions
 		};
 	}
 
+	private static IQueryable<Note> ApplyVisibilityFilter(this IQueryable<Note> query, VisibilityFilter filter)
+	{
+		return filter.Value switch
+		{
+			VisibilityFilterType.Public    => query.ApplyPublicFilter(filter.Negated),
+			VisibilityFilterType.Home      => query.ApplyHomeFilter(filter.Negated),
+			VisibilityFilterType.Followers => query.ApplyFollowersOnlyFilter(filter.Negated),
+			VisibilityFilterType.Specified => query.ApplySpecifiedFilter(filter.Negated),
+			VisibilityFilterType.Local     => query.ApplyLocalFilter(filter.Negated),
+			_                              => throw new ArgumentOutOfRangeException(nameof(filter))
+		};
+	}
+
 	[SuppressMessage("ReSharper", "EntityFramework.UnsupportedServerSideFunctionCall", Justification = "Projectables")]
 	private static IQueryable<Note> ApplyFollowersFilter(this IQueryable<Note> query, User user, bool negated)
 		=> query.Where(p => negated ? !p.User.IsFollowing(user) : p.User.IsFollowing(user));
@@ -177,6 +191,21 @@ public static class QueryableFtsExtensions
 	private static IQueryable<Note> ApplyBoostsFilter(this IQueryable<Note> query, bool negated)
 		=> query.Where(p => negated ? !p.IsPureRenote : p.IsPureRenote);
 
+	private static IQueryable<Note> ApplyPublicFilter(this IQueryable<Note> query, bool negated)
+	    => query.Where(p => negated ? p.Visibility != Note.NoteVisibility.Public : p.Visibility == Note.NoteVisibility.Public);
+	
+	private static IQueryable<Note> ApplyHomeFilter(this IQueryable<Note> query, bool negated)
+		=> query.Where(p => negated ? p.Visibility != Note.NoteVisibility.Home : p.Visibility == Note.NoteVisibility.Home);
+	
+	private static IQueryable<Note> ApplyFollowersOnlyFilter(this IQueryable<Note> query, bool negated)
+		=> query.Where(p => negated ? p.Visibility != Note.NoteVisibility.Followers : p.Visibility == Note.NoteVisibility.Followers);
+	
+	private static IQueryable<Note> ApplySpecifiedFilter(this IQueryable<Note> query, bool negated)
+		=> query.Where(p => negated ? p.Visibility != Note.NoteVisibility.Specified : p.Visibility == Note.NoteVisibility.Specified);
+
+	private static IQueryable<Note> ApplyLocalFilter(this IQueryable<Note> query, bool negated)
+		=> query.Where(p => negated ? !p.LocalOnly : p.LocalOnly);
+	
 	private static IQueryable<Note> ApplyAttachmentFilter(this IQueryable<Note> query, AttachmentFilter filter)
 		=> filter.Negated ? query.ApplyNegatedAttachmentFilter(filter) : query.ApplyRegularAttachmentFilter(filter);
 

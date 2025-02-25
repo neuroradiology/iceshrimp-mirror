@@ -54,6 +54,42 @@ public record MiscFilter(bool Negated, MiscFilterType Value) : ISearchQueryFilte
 	}
 }
 
+public enum VisibilityFilterType
+{
+	Public,
+	Home,
+	Followers,
+	Specified,
+	Local
+}
+
+public record VisibilityFilter(bool Negated, VisibilityFilterType Value) : ISearchQueryFilter
+{
+	public static bool TryParse(bool negated, ReadOnlySpan<char> value, [NotNullWhen(true)] out VisibilityFilter? result)
+	{
+		VisibilityFilterType? type = value switch
+		{
+			"public"    => VisibilityFilterType.Public,
+			"home"      => VisibilityFilterType.Home,
+			"unlisted"  => VisibilityFilterType.Home,
+			"followers" => VisibilityFilterType.Followers,
+			"direct"    => VisibilityFilterType.Specified,
+			"specified" => VisibilityFilterType.Specified,
+			"local"     => VisibilityFilterType.Local,
+			_           => null
+		};
+		
+		if (!type.HasValue)
+		{
+			result = null;
+			return false;
+		}
+
+		result = new VisibilityFilter(negated, type.Value);
+		return true;
+	}
+}
+
 public enum InFilterType
 {
 	Bookmarks,
