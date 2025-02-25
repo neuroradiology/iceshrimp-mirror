@@ -213,6 +213,32 @@ public class SearchQueryTests
 	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
+	public void TestParseVisibility(bool negated)
+	{
+		var key = negated ? "-visibility" : "visibility";
+		List<string> candidates =
+		[
+			"public", "home", "unlisted", "followers", "direct", "specified", "local"
+		];
+		var results = candidates.Select(v => $"{key}:{v}").SelectMany(p => SearchQueryParser.Parse(p)).ToList();
+		List<ISearchQueryFilter> expectedResults =
+		[
+			new VisibilityFilter(negated, VisibilityFilterType.Public),
+			new VisibilityFilter(negated, VisibilityFilterType.Home),
+			new VisibilityFilter(negated, VisibilityFilterType.Home),
+			new VisibilityFilter(negated, VisibilityFilterType.Followers),
+			new VisibilityFilter(negated, VisibilityFilterType.Specified),
+			new VisibilityFilter(negated, VisibilityFilterType.Specified),
+			new VisibilityFilter(negated, VisibilityFilterType.Local)
+		];
+		results.Should()
+			.HaveCount(expectedResults.Count)
+			.And.BeEquivalentTo(expectedResults, opts => opts.RespectingRuntimeTypes());
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
 	public void TestParseWord(bool negated)
 	{
 		List<string> candidates = ["test", "word", "since:2023-10-10invalid", "in:bookmarkstypo"];
