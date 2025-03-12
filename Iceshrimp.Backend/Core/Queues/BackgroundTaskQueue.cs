@@ -1,11 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using Iceshrimp.Backend.Controllers.Web.Schemas;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Services;
 using Iceshrimp.EntityFrameworkCore.Extensions;
+using Iceshrimp.Shared.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
@@ -49,6 +52,9 @@ public class BackgroundTaskQueue(int parallelism)
 				break;
 			case ProfileFieldUpdateJobData profileFieldUpdateJob:
 				await ProcessProfileFieldUpdateAsync(profileFieldUpdateJob, scope, token);
+				break;
+			case NoteExportJobData noteExportJob:
+				await ProcessNoteExportAsync(noteExportJob, scope, token);
 				break;
 		}
 	}
@@ -342,6 +348,94 @@ public class BackgroundTaskQueue(int parallelism)
 
 		logger.LogDebug("Profile fields for user {id} updated successfully", jobData.UserId);
 	}
+
+	private static async Task ProcessNoteExportAsync(
+		NoteExportJobData jobData, IServiceProvider scope, CancellationToken token
+	)
+	{
+		var db       = scope.GetRequiredService<DatabaseContext>();
+		var driveSvc = scope.GetRequiredService<DriveService>();
+		var logger   = scope.GetRequiredService<ILogger<BackgroundTaskQueue>>();
+
+		logger.LogDebug("Processing note export for user {id}", jobData.UserId);
+
+		var user = await db.Users.FirstOrDefaultAsync(p => p.Id == jobData.UserId, token);
+		if (user == null)
+		{
+			logger.LogDebug("Failed to export notes for user {id}: user not found in database", jobData.UserId);
+			return;
+		}
+
+		var fileIds = await db.Notes
+		                           .Where(p => p.UserId == user.Id
+		                                       && (jobData.IncludePrivate || p.VisibilityIsPublicOrHome)
+		                                       && p.FileIds.Count != 0)
+		                           .SelectMany(p => p.FileIds)
+		                           .ToListAsync(token);
+
+		var files = await db.DriveFiles
+		                    .Where(p => fileIds.Any(id => p.Id == id))
+		                    .Select(p => new ExportFile
+		                    {
+			                    Id           = p.Id,
+			                    CreatedAt    = p.CreatedAt,
+			                    Name         = p.Name,
+			                    Type         = p.Type,
+			                    Size         = p.Size,
+			                    IsSensitive  = p.IsSensitive,
+			                    Blurhash     = p.Blurhash,
+			                    Properties   = p.Properties,
+			                    Url          = p.RawAccessUrl,
+			                    ThumbnailUrl = p.RawThumbnailAccessUrl,
+			                    Comment      = p.Comment
+		                    })
+		                    .ToListAsync(token);
+
+		var notes = await db.Notes
+		                    .Where(p => p.UserId == user.Id && (jobData.IncludePrivate || p.VisibilityIsPublicOrHome))
+		                    .Select(p => new ExportNote
+		                    {
+			                    Id             = p.Id,
+			                    Text           = p.Text,
+			                    CreatedAt      = p.CreatedAt,
+			                    FileIds        = p.FileIds,
+			                    Files          = new List<ExportFile>(),
+			                    ReplyId        = p.ReplyId,
+			                    RenoteId       = p.RenoteId,
+			                    Poll           = null,
+			                    Cw             = p.Cw,
+			                    Visibility     = p.Visibility,
+			                    VisibleUserIds = p.VisibleUserIds,
+			                    LocalOnly      = p.LocalOnly
+		                    })
+		                    .ToListAsync(token);
+
+		notes.ForEach(p => p.Files = files.Where(f => p.FileIds.Contains(f.Id)).ToList());
+
+		var request = new DriveFileCreationRequest
+		{
+			Comment        = null,
+			Filename       = $"notes-{DateTime.UtcNow:yyyy-MM-dd-HH-mm-ss}.json",
+			IsSensitive    = jobData.IncludePrivate,
+			MimeType       = "application/json",
+			RequestHeaders = null,
+			RequestIp      = null,
+			Source         = null,
+			Uri            = null,
+			FolderId       = null
+		};
+
+		var             stream = new MemoryStream();
+		await using var sr     = new StreamWriter(stream);
+
+		await sr.WriteAsync(JsonSerializer.Serialize(notes, JsonSerialization.Options));
+
+		await driveSvc.StoreFileAsync(stream, user, request, true);
+
+		logger.LogDebug("Exported notes for user {id} successfully", jobData.UserId);
+
+		// TODO: Send some kind of system notification letting the user know the file was created
+	}
 }
 
 [JsonDerivedType(typeof(DriveFileDeleteJobData), "driveFileDelete")]
@@ -351,6 +445,7 @@ public class BackgroundTaskQueue(int parallelism)
 [JsonDerivedType(typeof(UserDeleteJobData), "userDelete")]
 [JsonDerivedType(typeof(UserPurgeJobData), "userPurge")]
 [JsonDerivedType(typeof(ProfileFieldUpdateJobData), "profileFieldUpdate")]
+[JsonDerivedType(typeof(NoteExportJobData), "noteExport")]
 public abstract class BackgroundTaskJobData;
 
 public class DriveFileDeleteJobData : BackgroundTaskJobData
@@ -387,4 +482,10 @@ public class UserPurgeJobData : BackgroundTaskJobData
 public class ProfileFieldUpdateJobData : BackgroundTaskJobData
 {
 	[JR] [J("userId")] public required string UserId { get; set; }
+}
+
+public class NoteExportJobData : BackgroundTaskJobData
+{
+	[JR] [J("userId")]         public required string UserId         { get; set; }
+	[JR] [J("includePrivate")] public required bool   IncludePrivate { get; set; }
 }

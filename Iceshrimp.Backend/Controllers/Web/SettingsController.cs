@@ -9,6 +9,7 @@ using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Helpers;
 using Iceshrimp.Backend.Core.Middleware;
+using Iceshrimp.Backend.Core.Queues;
 using Iceshrimp.Backend.Core.Services;
 using Iceshrimp.Shared.Schemas.Web;
 using Microsoft.AspNetCore.Mvc;
@@ -29,6 +30,7 @@ public class SettingsController(
 	DatabaseContext db,
 	ImportExportService importExportSvc,
 	MetaService meta,
+	QueueService queueSvc,
 	IOptions<Config.InstanceSection> instance
 ) : ControllerBase
 {
@@ -162,6 +164,28 @@ public class SettingsController(
 		var following = await importExportSvc.ExportFollowingAsync(user);
 
 		return File(Encoding.UTF8.GetBytes(following), "text/csv", $"following-{DateTime.Now:yyyy-MM-dd-HH-mm-ss}.csv");
+	}
+
+	// TODO: Choose a more appropriate rate limit
+	[HttpPost("export/notes")]
+	[EnableRateLimiting("imports")]
+	[ProducesResults(HttpStatusCode.Accepted)]
+	[ProducesErrors(HttpStatusCode.BadRequest)]
+	public async Task<AcceptedResult> ExportNotes([FromQuery] bool includePrivate = false)
+	{
+		var user = HttpContext.GetUserOrFail();
+
+		var noteCount = await db.Notes
+		                        .CountAsync(p => p.UserId == user.Id);
+		if (noteCount < 1)
+			throw GracefulException.BadRequest("You do not have any notes");
+
+		await queueSvc.BackgroundTaskQueue.EnqueueAsync(new NoteExportJobData
+		{
+			UserId = user.Id, IncludePrivate = includePrivate
+		});
+
+		return Accepted();
 	}
 
 	[HttpPost("import/following")]
