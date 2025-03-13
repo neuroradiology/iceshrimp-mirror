@@ -210,6 +210,20 @@ public class SettingsController(
 		return Accepted();
 	}
 
+	[HttpPost("import/notes")]
+	[EnableRateLimiting("imports")]
+	[ProducesResults(HttpStatusCode.OK)]
+	[ProducesErrors(HttpStatusCode.BadRequest)]
+	public async Task ImportNotes(IFormFile file)
+	{
+		var user = HttpContext.GetUserOrFail();
+		
+		if (file.ContentType != "application/json")
+			throw GracefulException.BadRequest("File must be JSON");
+		
+		await importExportSvc.ImportNotesAsync(user, file);
+	}
+
 	private async Task<UserSettings> GetOrInitUserSettings()
 	{
 		var user     = HttpContext.GetUserOrFail();
