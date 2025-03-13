@@ -426,9 +426,10 @@ public class BackgroundTaskQueue(int parallelism)
 		};
 
 		var             stream = new MemoryStream();
-		await using var sr     = new StreamWriter(stream);
+		await using var sw     = new StreamWriter(stream);
 
-		await sr.WriteAsync(JsonSerializer.Serialize(notes, JsonSerialization.Options));
+		await sw.WriteAsync(JsonSerializer.Serialize(notes, JsonSerialization.Options));
+		await sw.FlushAsync(token);
 
 		await driveSvc.StoreFileAsync(stream, user, request, true);
 
