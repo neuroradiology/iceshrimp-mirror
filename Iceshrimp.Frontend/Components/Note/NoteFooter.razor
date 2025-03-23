@@ -34,21 +34,6 @@
         @if (RenotePossible)
         {
             <Icon Name="Icons.Repeat" Size="1.3em"/>
-            <Menu @ref="RenoteMenu">
-                @if (Note.Visibility == NoteVisibility.Public)
-                {
-                    <MenuElement Icon="Icons.Repeat" OnSelect="() => Renote(NoteVisibility.Public)">
-                        <Text>@Loc["Renote"]</Text>
-                    </MenuElement>
-                }
-                <MenuElement Icon="Icons.House" OnSelect="() => Renote(NoteVisibility.Home)">
-                    <Text>@Loc["Renote (Unlisted)"]</Text>
-                </MenuElement>
-                <MenuElement Icon="Icons.Lock" OnSelect="() => Renote(NoteVisibility.Followers)">
-                    <Text>@Loc["Renote (Followers)"]</Text>
-                </MenuElement>
-                <ClosingBackdrop OnClose="RenoteMenu.Close"></ClosingBackdrop>
-            </Menu>
         }
         else
         {
@@ -59,6 +44,21 @@
             <span class="renote-count">@Renotes</span>
         }
     </button>
+    <Menu @ref="RenoteMenu">
+        @if (Note.Visibility == NoteVisibility.Public)
+        {
+            <MenuElement Icon="Icons.Repeat" OnSelect="() => Renote(NoteVisibility.Public)">
+                <Text>@Loc["Renote"]</Text>
+            </MenuElement>
+        }
+        <MenuElement Icon="Icons.House" OnSelect="() => Renote(NoteVisibility.Home)">
+            <Text>@Loc["Renote (Unlisted)"]</Text>
+        </MenuElement>
+        <MenuElement Icon="Icons.Lock" OnSelect="() => Renote(NoteVisibility.Followers)">
+            <Text>@Loc["Renote (Followers)"]</Text>
+        </MenuElement>
+        <ClosingBackdrop OnClose="RenoteMenu.Close"></ClosingBackdrop>
+    </Menu>
     <button @onclick="Like" @onclick:stopPropagation="true" class="btn" aria-label="like">
         @if (IsLiked)
         {
