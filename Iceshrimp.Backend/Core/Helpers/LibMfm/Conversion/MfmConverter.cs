@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AngleSharp;
 using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database.Tables;
@@ -174,6 +175,20 @@ public class MfmConverter(
 		var nodes = MfmParser.Parse(mfm);
 		return await ToHtmlAsync(nodes, mentions, host, quoteUri, quoteInaccessible,
 		                         replyInaccessible, rootElement, emoji, media);
+	}
+
+	public async Task<string> ProfileFieldToHtmlAsync(MfmUrlNode node)
+	{
+		var context  = BrowsingContext.New();
+		var document = await context.OpenNewAsync();
+		var parsed   = FromMfmNode(document, node, [], null, []);
+		if (parsed is not IHtmlAnchorElement el)
+			return parsed.ToHtml();
+
+		el.SetAttribute("rel", "me nofollow noopener");
+		el.SetAttribute("target", "_blank");
+
+		return el.ToHtml();
 	}
 
 	private INode FromMfmNode(

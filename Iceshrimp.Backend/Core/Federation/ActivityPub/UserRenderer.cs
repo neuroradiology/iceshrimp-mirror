@@ -5,6 +5,7 @@ using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Federation.ActivityStreams.Types;
 using Iceshrimp.Backend.Core.Helpers.LibMfm.Conversion;
+using Iceshrimp.MfmSharp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -78,10 +79,16 @@ public class UserRenderer(
 		               }))
 		               .ToList();
 
-		var attachments = profile?.Fields
-		                         .Select(p => new ASField { Name = p.Name, Value = RenderFieldValue(p.Value) })
-		                         .Cast<ASAttachment>()
-		                         .ToList();
+		var attachments = profile != null
+			? await profile.Fields
+			               .Select(async p => new ASField
+			               {
+				               Name = p.Name,
+				               Value = await RenderFieldValueAsync(p.Value, profile.Mentions,
+				                                                   user.Host)
+			               } as ASAttachment)
+			               .AwaitAllAsync()
+			: null;
 
 		var summary = profile?.Description != null
 			? (await mfmConverter.ToHtmlAsync(profile.Description, profile.Mentions, user.Host)).Html
@@ -136,18 +143,17 @@ public class UserRenderer(
 				PublicKey = keypair.PublicKey
 			},
 			Tags        = tags,
-			Attachments = attachments,
+			Attachments = attachments?.ToList(),
 			Pronouns    = pronouns
 		};
 	}
 
-	private static string RenderFieldValue(string value)
+	private async Task<string> RenderFieldValueAsync(string value, List<Note.MentionedUser> mentions, string? host)
 	{
-		if (!value.StartsWith("http://") && !value.StartsWith("https://")) return value;
-		if (!Uri.TryCreate(value, UriKind.Absolute, out var uri))
-			return value;
-
-		var displayUri = uri.Host + uri.PathAndQuery + uri.Fragment;
-		return $"<a href=\"{uri.ToString()}\" rel=\"me nofollow noopener\" target=\"_blank\">{displayUri}</a>";
+		var parsed = MfmParser.Parse(value);
+		return parsed is [MfmUrlNode urlNode]
+			? await mfmConverter.ProfileFieldToHtmlAsync(urlNode)
+			: await mfmConverter.ToHtmlAsync(parsed, mentions, host, rootElement: "span")
+			                    .ContinueWithResult(p => p.Html);
 	}
 }
