@@ -24,7 +24,6 @@
     </InputSelect>
     <button class="button"><Icon Name="Icons.MagnifyingGlass"/>@Loc["Search"]</button>
 </form>
-
 @if (_resultType == ResultType.Notes)
 {
     <div class="note-results" @ref="Scroller">
@@ -66,6 +65,7 @@
 
 @code {
     private string                      SearchString       { get; set; } = "";
+    private string                      PrevSearchString       { get; set; } = "";
     private SearchTypeEnum              SearchType         { get; set; } = SearchTypeEnum.Note;
     private NoteSearch?                 NoteSearchInstance { get; set; }
     private UserSearch?                 UserSearchInstance { get; set; }
@@ -99,8 +99,10 @@
 
     private async Task Search()
     {
+        if (string.IsNullOrWhiteSpace(SearchString) || SearchString.Equals(PrevSearchString)) return;
         NoteSearchInstance = null;
         _resultType        = ResultType.None;
+        if (string.IsNullOrWhiteSpace(SearchString)) return;
         StateHasChanged();
         try
         {
@@ -144,6 +146,7 @@
                 }
             }
         }
+        PrevSearchString = SearchString;
     }
 
     private void OpenNote(string id)
