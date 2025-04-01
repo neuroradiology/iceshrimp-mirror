@@ -66,6 +66,22 @@
     </div>
 }
 
+@if (_resultType == ResultType.Default)
+{
+    <div class="default-results wrapper">
+        <Icon Name="Icons.MagnifyingGlass" Size="114px"/>
+        @Loc["DefaultSearchResult"]
+    </div>
+}
+
+@if (_resultType == ResultType.None)
+{
+    <div class="no-results wrapper">
+        <Icon Name="Icons.WarningCircle" Size="114px"/>
+        @Loc["NoSearchResult"]
+    </div>
+}
+
 @code {
     private string                      SearchString       { get; set; } = "";
     private string                      PrevSearchString       { get; set; } = "";
@@ -187,6 +203,17 @@
     {
         Note,
         User
+    }
+    
+    private IconName GetSearchTypeIcon(SearchTypeEnum type)
+    {
+        var iconName = type switch
+        {
+            SearchTypeEnum.Note => Icons.Note,
+            SearchTypeEnum.User => Icons.Users,
+            _                   => Icons.MagnifyingGlass,
+        };
+        return iconName;
     }
 
     [method: SetsRequiredMembers]
