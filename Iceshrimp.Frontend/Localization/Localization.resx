@@ -56,4 +56,13 @@
     <data name="ComposeNote" xml:space="preserve">
         <value>Note</value>
     </data>
+    <data name="DefaultSearchResult" xml:space="preserve">
+        <value>Please enter a search term.</value>
+    </data>
+    <data name="NoSearchResult" xml:space="preserve">
+        <value>No results.</value>
+    </data>
+    <data name="User" xml:space="preserve">
+        <value>User</value>
+    </data>
 </root>

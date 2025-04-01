@@ -110,5 +110,23 @@ namespace Iceshrimp.Frontend.Localization {
                 return ResourceManager.GetString("ComposeNote", resourceCulture);
             }
         }
+        
+        internal static string DefaultSearchResult {
+            get {
+                return ResourceManager.GetString("DefaultSearchResult", resourceCulture);
+            }
+        }
+        
+        internal static string NoSearchResult {
+            get {
+                return ResourceManager.GetString("NoSearchResult", resourceCulture);
+            }
+        }
+        
+        internal static string User {
+            get {
+                return ResourceManager.GetString("User", resourceCulture);
+            }
+        }
     }
 }
