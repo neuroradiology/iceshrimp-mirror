@@ -15,14 +15,17 @@
 @inject IJSRuntime                     Js;
 
 <form class="search" @onsubmit="Search" role="search">
-    <input @bind="SearchString" class="input" aria-label=""/>
-    <InputSelect @bind-Value="@SearchType">
-        @foreach (var type in Enum.GetValues(typeof(SearchTypeEnum)))
+    <div class="search-input-wrapper">
+        <input @bind="SearchString" class="input" aria-label=""/>
+        <button type="submit"><Icon Name="Icons.MagnifyingGlass"/></button>
+    </div>
+    <div class="search-tabs-wrapper">
+        @foreach (SearchTypeEnum type in Enum.GetValues(typeof(SearchTypeEnum)))
         {
-            <option value="@type">@type</option>
+            <button type="submit" class="search-tabs @(SearchType == type ? "active" : "")" @onclick="@(() => SearchType = type)"><Icon Name=@GetSearchTypeIcon(type)/> @Loc[type.ToString()]</button>
         }
-    </InputSelect>
-    <button class="button"><Icon Name="Icons.MagnifyingGlass"/>@Loc["Search"]</button>
+    </div>
+    <div class="line"></div>
 </form>
 @if (_resultType == ResultType.Notes)
 {
