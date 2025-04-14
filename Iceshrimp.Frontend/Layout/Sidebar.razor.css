@@ -92,6 +92,7 @@
     > .icon-wrapper {
         display: inline;
         padding-right: 0.5rem;
+        padding-bottom: 4px;
         font-size: 1.5em !important;
         /* why is there a style=“font-size: 16px” in the DOM? remove it !important when it's fixed */
     }
@@ -126,6 +127,10 @@
         i {
             left: 1em;
             position: absolute;
+        }
+        
+        .icon-wrapper {
+            padding-bottom: 4px;
         }
     }
 }
