@@ -1,0 +1,4 @@
+.menu {
+    width: 14rem;
+    left: calc(var(--left) - 7rem)
+}
