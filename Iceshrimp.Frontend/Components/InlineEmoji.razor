@@ -1,10 +1,19 @@
-@if (Url == null)
+@using Iceshrimp.Frontend.Core.Miscellaneous
+
+@if (Url != null)
 {
-    <span class="unicode-reaction" style="font-size: @Size">@Name</span>
+    // Custom emojis
+    <img class="custom-reaction @(Hover ? "hover" : "") @(Wide ? "wide" : "")" style="font-size: @Size" src="@Url" alt="@Name" draggable="false" loading="lazy"/>
+}
+else if (EmojiHelper.IsEmoji(Name))
+{
+    // Twemoji
+    <img class="custom-reaction @(Hover ? "hover" : "")" style="font-size: @Size" src="/_content/Iceshrimp.Assets.Emoji/twemoji/@(EmojiHelper.GetCodepoints(Name)).svg" alt="@Name" draggable="false" loading="lazy"/>
 }
 else
 {
-    <img class="custom-reaction @(Hover ? "hover" : "") @(Wide ? "wide" : "")" style="font-size: @Size" src="@Url" alt="@Name" draggable="false" loading="lazy"/>
+    // Fallback
+    <span class="unicode-reaction" style="font-size: @Size">@Name</span>
 }
 
 @code {
