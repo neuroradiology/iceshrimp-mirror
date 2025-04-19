@@ -28,6 +28,13 @@
 }
 
 ::deep {
+    img.unicode-emoji {
+        height: 1.25em;
+        vertical-align: -0.25em;
+    }
+}
+
+::deep {
     .emoji {
         display: inline;
         position: relative;

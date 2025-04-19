@@ -233,10 +233,35 @@ public static partial class MfmRenderer
 		return text;
 	}
 
+	private static void ParseUnicodeEmoji(IElement el)
+	{
+		var matches = EmojiHelper.EmojiRegex.Matches(el.TextContent);
+		if (matches.Count == 0) return;
+
+		var innerHtml = el.InnerHtml;
+
+		foreach (var match in matches.Reverse())
+		{
+			var original   = innerHtml.Substring(match.Index, match.Length);
+			var codepoints = EmojiHelper.GetCodepoints(original);
+
+			var image = CreateElement("img");
+			image.ClassName = "unicode-emoji";
+			image.SetAttribute("src", $"/_content/Iceshrimp.Assets.Emoji/twemoji/{codepoints}.svg");
+			image.SetAttribute("alt", original);
+			image.SetAttribute("draggable", "false");
+
+			innerHtml = innerHtml.Remove(match.Index, match.Length).Insert(match.Index, image.OuterHtml);
+		}
+
+		el.InnerHtml = innerHtml;
+	}
+
 	private static INode MfmTextNode(MfmTextNode node, bool speakAsCat)
 	{
 		var el = CreateElement("span");
 		el.TextContent = speakAsCat ? MakeCatText(node.Text) : node.Text;
+		ParseUnicodeEmoji(el);
 		return el;
 	}
 
