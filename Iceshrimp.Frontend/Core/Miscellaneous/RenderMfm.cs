@@ -175,6 +175,7 @@ public static partial class MfmRenderer
 			image.SetAttribute("src", emoji.PublicUrl);
 			image.SetAttribute("alt", node.Name);
 			image.SetAttribute("title", $":{emoji.Name}:");
+			image.SetAttribute("draggable", "false");
 			el.AppendChild(image);
 		}
 
