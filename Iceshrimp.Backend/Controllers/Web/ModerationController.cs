@@ -90,6 +90,59 @@ public class ModerationController(
 		await userSvc.PurgeUserAsync(user);
 	}
 
+	[HttpGet("registrations")]
+	[ProducesResults(HttpStatusCode.OK)]
+	[LinkPagination(20, 40)]
+	public async Task<IEnumerable<RegistrationResponse>> GetRegistrations(PaginationQuery pq)
+	{
+		var users = await db.Users
+		                    .Where(p => p.Host == null
+		                                && p.RegistrationApproved == false
+		                                && p.RegistrationReason != null
+		                                && !p.IsSuspended)
+		                    .Select(p => new RegistrationResponse
+		                    {
+			                    Id        = p.Id,
+			                    Username  = p.Username,
+			                    CreatedAt = p.CreatedAt,
+			                    Reason    = p.RegistrationReason ?? "No reason provided"
+		                    })
+		                    .Paginate(pq, ControllerContext)
+		                    .ToListAsync();
+
+		return users;
+	}
+
+	[HttpPost("registrations/{id}/approve")]
+	[ProducesResults(HttpStatusCode.OK)]
+	[ProducesErrors(HttpStatusCode.NotFound)]
+	public async Task ApproveRegistration(string id)
+	{
+		var user =
+			await db.Users.FirstOrDefaultAsync(p => p.Id == id && p.Host == null && p.RegistrationApproved == false && !p.IsSuspended)
+			?? throw GracefulException.RecordNotFound();
+
+		// TODO: Email user
+
+		user.RegistrationApproved = true;
+		await db.SaveChangesAsync();
+	}
+
+	[HttpPost("registrations/{id}/reject")]
+	[ProducesResults(HttpStatusCode.OK)]
+	[ProducesErrors(HttpStatusCode.NotFound)]
+	public async Task RejectRegistration(string id)
+	{
+		var user =
+			await db.Users.FirstOrDefaultAsync(p => p.Id == id && p.Host == null && p.RegistrationApproved == false && !p.IsSuspended)
+			?? throw GracefulException.RecordNotFound();
+
+		// TODO: Email user
+
+		user.IsSuspended = true;
+		await db.SaveChangesAsync();
+	}
+
 	[HttpGet("reports")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest)]
