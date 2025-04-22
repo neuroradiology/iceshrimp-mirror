@@ -4239,6 +4239,15 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("outboxFetchedAt");
 
+                    b.Property<bool?>("RegistrationApproved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("registrationApproved");
+
+                    b.Property<string>("RegistrationReason")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("registrationReason");
+
                     b.Property<string>("SharedInbox")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")
@@ -4319,6 +4328,8 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.HasIndex("Uri");
 
                     b.HasIndex("UsernameLower");
+
+                    b.HasIndex("RegistrationApproved", "RegistrationReason");
 
                     b.HasIndex("UsernameLower", "Host")
                         .IsUnique();

@@ -24,6 +24,7 @@ namespace Iceshrimp.Backend.Core.Database.Tables;
 [Index(nameof(AvatarId), IsUnique = true)]
 [Index(nameof(BannerId), IsUnique = true)]
 [Index(nameof(IsSuspended))]
+[Index(nameof(RegistrationApproved), nameof(RegistrationReason))]
 public class User : IIdentifiable
 {
 	/// <summary>
@@ -259,6 +260,13 @@ public class User : IIdentifiable
 	public string? BannerBlurhash { get; set; }
 
 	[Column("splitDomainResolved")] public bool SplitDomainResolved { get; set; }
+
+	[Column("registrationApproved")]
+	public bool? RegistrationApproved { get; set; }
+
+	[Column("registrationReason")]
+	[StringLength(2048)]
+	public string? RegistrationReason { get; set; }
 
 	[InverseProperty(nameof(Report.Assignee))]
 	public virtual ICollection<Report> AbuseUserReportAssignees { get; set; } = new List<Report>();
