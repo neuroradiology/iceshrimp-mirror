@@ -38,7 +38,7 @@ public class AuthController(DatabaseContext db, UserService userSvc, UserRendere
 	[EnableRateLimiting("auth")]
 	[Consumes(MediaTypeNames.Application.Json)]
 	[ProducesResults(HttpStatusCode.OK)]
-	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.Forbidden)]
+	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden)]
 	[SuppressMessage("ReSharper.DPA", "DPA0011: High execution time of MVC action",
 	                 Justification = "Argon2 is execution time-heavy by design")]
 	public async Task<AuthResponse> Login([FromBody] AuthRequest request)
@@ -49,6 +49,10 @@ public class AuthController(DatabaseContext db, UserService userSvc, UserRendere
 			throw GracefulException.Forbidden("Invalid username or password");
 		if (user.IsSystemUser)
 			throw GracefulException.BadRequest("Cannot log in as system user");
+		if (user.IsSuspended)
+			throw GracefulException.Unauthorized("Your access has been suspended by the instance administrator.");
+		if (user.RegistrationApproved is false)
+			throw GracefulException.Unauthorized("Your account registration hasn't been approved.");
 		var settings = await db.UserSettings.FirstOrDefaultAsync(p => p.User == user);
 		if (settings?.Password == null)
 			throw GracefulException.Forbidden("Invalid username or password");
