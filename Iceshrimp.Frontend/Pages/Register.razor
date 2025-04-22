@@ -42,6 +42,10 @@
                     <button class="button" @onclick="() => { AcceptedRules = true; }">@Loc["Accept"]</button>
                 </div>
             }
+            else if (AwaitingApproval)
+            {
+                <div>@Loc["Your account has been registered and is awaiting approval. Please check back in a bit."]</div>
+            }
             else
             {
                 <div class="register-form">
@@ -53,6 +57,11 @@
                     @if (RegistrationAvailability is Registrations.Invite)
                     {
                         <input required="required" placeholder="@Loc["Invite"]" @bind="@Invite"/>
+                    }
+                    @if (RegistrationAvailability is Registrations.Approve)
+                    {
+                        <span>@Loc["To register you must provide a reason for creating your account."]</span>
+                        <textarea maxlength="2048" required="required" placeholder="@Loc["Registration reason"]" @bind="Reason"></textarea>
                     }
                     <StateButton @ref="@LoginButton" ExtraClasses="button" OnClick="Submit">
                         <Initial>@Loc["Register"]</Initial>
@@ -80,6 +89,7 @@
     private string?       Username                 { get; set; }
     private string?       Password                 { get; set; }
     private string?       Invite                   { get; set; }
+    private string?       Reason                   { get; set; }
     private bool          Error                    { get; set; }
     private Registrations RegistrationAvailability { get; set; }
     private State         State                    { get; set; } = State.Loading;
@@ -87,6 +97,7 @@
     private string?       Name                     { get; set; }
     private StateButton   LoginButton              { get; set; } = null!;
     private bool          AcceptedRules            { get; set; }
+    private bool          AwaitingApproval         { get; set; }
 
     private List<RuleResponse> Rules { get; set; } = [];
 
@@ -102,7 +113,7 @@
             return;
         }
 
-        var registration = new RegistrationRequest { Username = Username, Password = Password, Invite = Invite, };
+        var registration = new RegistrationRequest { Username = Username, Password = Password, Invite = Invite, Reason = Reason };
         try
         {
             var res = await Api.Auth.RegisterAsync(registration);
@@ -132,9 +143,16 @@
         }
         catch (ApiException e)
         {
-            RegistrationError = e.Response.Message;
-            Error             = true;
-            LoginButton.State = StateButton.StateEnum.Failed;
+            if (e.Response.StatusCode == 401)
+            {
+                AwaitingApproval = true;
+            }
+            else
+            {
+                RegistrationError = e.Response.Message;
+                Error             = true;
+                LoginButton.State = StateButton.StateEnum.Failed;
+            }
             StateHasChanged();
         }
     }

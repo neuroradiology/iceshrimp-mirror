@@ -17,9 +17,10 @@ public class StaffResponse
 
 public enum Registrations
 {
-    Closed = 0,
-    Invite = 1,
-    Open   = 2
+    Closed  = 0,
+    Invite  = 1,
+    Open    = 2,
+    Approve = 3
 }
 
 public class Limitations
