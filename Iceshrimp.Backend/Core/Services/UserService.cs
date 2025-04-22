@@ -437,7 +437,7 @@ public class UserService(
 		return user;
 	}
 
-	public async Task<User> CreateLocalUserAsync(string username, string password, string? invite, bool force = false)
+	public async Task<User> CreateLocalUserAsync(string username, string password, string? invite, string? reason, bool force = false)
 	{
 		//TODO: invite system should allow multi-use invites & time limited invites
 		if (security.Value.Registrations == Enums.Registrations.Closed && !force)
@@ -448,6 +448,8 @@ public class UserService(
 		    && !await db.RegistrationInvites.AnyAsync(p => p.Code == invite)
 		    && !force)
 			throw new GracefulException(HttpStatusCode.Forbidden, "The specified invite code is invalid");
+		if (security.Value.Registrations == Enums.Registrations.Approve && string.IsNullOrWhiteSpace(reason) && !force)
+			throw new GracefulException(HttpStatusCode.Forbidden, "Request is missing the registration reason");
 		if (!Regex.IsMatch(username, @"^\w+$"))
 			throw new GracefulException(HttpStatusCode.BadRequest, "Username must only contain letters and numbers");
 		if (Constants.SystemUsers.Contains(username.ToLowerInvariant()))
@@ -462,11 +464,13 @@ public class UserService(
 		var keypair = RSA.Create(4096);
 		var user = new User
 		{
-			Id            = IdHelpers.GenerateSnowflakeId(),
-			CreatedAt     = DateTime.UtcNow,
-			Username      = username,
-			UsernameLower = username.ToLowerInvariant(),
-			Host          = null
+			Id                   = IdHelpers.GenerateSnowflakeId(),
+			CreatedAt            = DateTime.UtcNow,
+			Username             = username,
+			UsernameLower        = username.ToLowerInvariant(),
+			Host                 = null,
+			RegistrationApproved = force || security.Value.Registrations != Enums.Registrations.Approve,
+			RegistrationReason   = !force && security.Value.Registrations == Enums.Registrations.Approve ? reason : null
 		};
 
 		var userKeypair = new UserKeypair

@@ -9,6 +9,7 @@ public class AuthRequest
 public class RegistrationRequest : AuthRequest
 {
 	public string? Invite { get; set; }
+	public string? Reason { get; set; }
 }
 
 public class ChangePasswordRequest

@@ -251,7 +251,7 @@ public static class WebApplicationExtensions
 				var password = CryptographyHelpers.GenerateRandomString(16);
 				app.Logger.LogInformation("Creating user {username}...", username);
 				var userSvc = provider.GetRequiredService<UserService>();
-				await userSvc.CreateLocalUserAsync(username, password, null, force: true);
+				await userSvc.CreateLocalUserAsync(username, password, null, null, force: true);
 
 				if (args[0] is "--create-admin-user")
 				{

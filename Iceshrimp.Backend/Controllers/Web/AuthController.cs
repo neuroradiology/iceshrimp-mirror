@@ -82,7 +82,7 @@ public class AuthController(DatabaseContext db, UserService userSvc, UserRendere
 	{
 		//TODO: captcha support
 
-		await userSvc.CreateLocalUserAsync(request.Username, request.Password, request.Invite);
+		await userSvc.CreateLocalUserAsync(request.Username, request.Password, request.Invite, request.Reason);
 		return await Login(request);
 	}
 
