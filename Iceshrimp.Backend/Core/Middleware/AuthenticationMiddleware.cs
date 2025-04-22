@@ -96,6 +96,9 @@ public class AuthenticationMiddleware(
 				throw GracefulException
 					.Unauthorized("Your access has been suspended by the instance administrator.");
 
+			if (session?.User.RegistrationApproved is false)
+				throw GracefulException.Unauthorized("Your account registration hasn't been approved.");
+
 			if (session == null)
 			{
 				await next(ctx);
@@ -130,6 +133,8 @@ public class AuthenticationMiddleware(
 			return;
 		if (session.User.IsSuspended)
 			throw GracefulException.Unauthorized("Your access has been suspended by the instance administrator.");
+		if (session.User.RegistrationApproved is false)
+			throw GracefulException.Unauthorized("Your account registration hasn't been approved.");
 
 		if (
 			(attribute.AdminRole && !session.User.IsAdmin) ||
