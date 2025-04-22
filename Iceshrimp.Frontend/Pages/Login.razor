@@ -36,9 +36,9 @@
     {
         <span class="loading"><LoadingSpinner Scale="2"/></span>
     }
-    @if (Failure)
+    @if (Failure != null)
     {
-        <span>Authentication Failed</span>
+        <span>@Failure</span>
     }
     @if (SessionService.Users.Count > 0)
     {
@@ -89,7 +89,7 @@
     private          string?                        Password  { get; set; }
     private          string?                        Username  { get; set; }
     private          bool                           Loading   { get; set; }
-    private          bool                           Failure   { get; set; }
+    private          string?                        Failure   { get; set; }
     private          string?                        Name      { get; set; }
     private          ElementReference               Dialog    { get; set; }
     private          string?                        Otp       { get; set; }
@@ -115,7 +115,7 @@
             if (Username == null || Password == null)
             {
                 Loading = false;
-                Failure = true;
+                Failure = Loc["A username and password are required."];
                 StateHasChanged(); // Manually triggering a state update, else component will not re-render.
                 return;
             }
@@ -144,7 +144,7 @@
                     Navigation.NavigateTo(Uri.TryCreate(Redirect, UriKind.Relative, out _) ? Redirect : "/", true);
                     break;
                 case AuthStatusEnum.Guest:
-                    Failure = true;
+                    Failure = Loc["Failed to login."];
                     Loading = false;
                     break;
                 case AuthStatusEnum.TwoFactor:
@@ -153,10 +153,17 @@
                     break;
             }
         }
-        catch (ApiException)
+        catch (ApiException e)
         {
+            if (e.Response.StatusCode == 401)
+            {
+                Failure = e.Response.Message ?? Loc["Failed to login."];
+            }
+            else
+            {
+                Failure = null;
+            }
             Loading = false;
-            Failure = false;
             StateHasChanged(); // Manually triggering a state update, else component will not re-render.
         }
     }
@@ -197,7 +204,7 @@
             }
             else
             {
-                Failure         = true;
+                Failure         = Loc["Failed to login"];
                 Loading         = false;
                 OtpButton.State = StateButton.StateEnum.Failed;
                 await module.InvokeVoidAsync("closeDialog", Dialog);
@@ -215,7 +222,18 @@
     private async Task LoginUser(StoredUser user)
     {
         SessionService.SetSession(user.Id);
-        await SessionService.UpdateCurrentUserAsync();
+
+        try
+        {
+            await SessionService.UpdateCurrentUserAsync();
+        }
+        catch (ApiException e)
+        {
+            Failure = e.Response.Message ?? Loc["Failed to login."];
+            SessionService.EndSession();
+            return;
+        }
+
         Navigation.NavigateTo(Uri.TryCreate(Redirect, UriKind.Relative, out _) ? Redirect : "/", true);
     }
 
