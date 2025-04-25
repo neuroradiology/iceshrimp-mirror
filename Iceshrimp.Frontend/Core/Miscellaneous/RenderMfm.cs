@@ -4,6 +4,7 @@ using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using AngleSharp.Text;
+using Iceshrimp.Assets.Emoji;
 using Iceshrimp.MfmSharp;
 using Iceshrimp.Shared.Schemas.Web;
 using Microsoft.AspNetCore.Components;
@@ -249,6 +250,8 @@ public static partial class MfmRenderer
 			image.ClassName = "unicode-emoji";
 			image.SetAttribute("src", $"/_content/Iceshrimp.Assets.Emoji/twemoji/{codepoints}.svg");
 			image.SetAttribute("alt", original);
+			image.SetAttribute("title",
+			                   EmojiList.Emojis.FirstOrDefault(p => p.Value == original)?.Slug.Replace('_', ' '));
 			image.SetAttribute("draggable", "false");
 
 			innerHtml = innerHtml.Remove(match.Index, match.Length).Insert(match.Index, image.OuterHtml);
