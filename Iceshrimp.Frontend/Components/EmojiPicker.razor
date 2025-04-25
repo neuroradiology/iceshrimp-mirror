@@ -31,7 +31,10 @@
         }
         @if (UnicodeCategories.Count != 0)
         {
-            <div class="header">Unicode</div>
+            <div class="header unicode">
+                Unicode
+                <Dropdown TBind="string" Elements="@CreateSkinToneDropdown()" @bind-Value="SkinTone"/>
+            </div>
         }
         @foreach (var category in UnicodeCategories)
         {
@@ -40,8 +43,9 @@
                 <div class="emoji-list">
                     @foreach (var emoji in category.Value)
                     {
-                        <div @onclick="() => Select(emoji.Value)" class="emoji" title="@emoji.Slug.Replace('_', ' ')">
-                            <InlineEmoji Name="@emoji.Value" Url="@null" Size="2rem" />
+                        var value = emoji.SkinToneSupport ? emoji.Value + SkinTone : emoji.Value;
+                        <div @onclick="() => Select(value)" class="emoji" title="@emoji.Slug.Replace('_', ' ')">
+                            <InlineEmoji Name="@value" Url="@null" Size="2rem" />
                         </div>
                     }
                 </div>
@@ -63,12 +67,29 @@
     private string                                  EmojiFilter       { get; set; } = "";
     private Dictionary<string, List<EmojiResponse>> CustomCategories  { get; set; } = [];
     private Dictionary<string, List<Emoji>>         UnicodeCategories { get; set; } = [];
+    private string                                  SkinTone          { get; set; } = "";
 
     protected override async Task OnInitializedAsync()
     {
         GlobalComponentSvc.EmojiPicker = this;
         _module = (IJSInProcessObjectReference)await Js.InvokeAsync<IJSObjectReference>("import",
                                                                                         "./Components/EmojiPicker.razor.js");
+    }
+
+    private IList<DropdownElement<string>> CreateSkinToneDropdown()
+    {
+        List<string> skinTones = ["", ..Emoji.SkinTones];
+        return skinTones
+               .Select(skinTone =>
+                           new DropdownElement<string>
+                           {
+                               #pragma warning disable BL0005 // Setting this outside the component is fine until this is reworked
+                               Icon = @<InlineEmoji Name="@($"\ud83d\udc4b{skinTone}")" Url="@null" Size="1em"/>,
+                               Content   = @<span></span>,
+                               Selection = skinTone
+                               #pragma warning restore BL0005
+                           })
+               .ToList();
     }
 
     private async Task Select(string emoji)

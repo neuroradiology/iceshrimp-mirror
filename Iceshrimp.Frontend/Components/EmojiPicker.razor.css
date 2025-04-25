@@ -25,6 +25,23 @@
     font-weight: bold;
 }
 
+.header.unicode {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+}
+
+::deep .header.unicode {
+    .dropdown-menu {
+        position: absolute;
+        top: 0;
+        left: unset;
+        right: 0;
+        width: inherit;
+    }
+}
+
 .dialog {
     z-index: +26;
 }
