@@ -236,8 +236,11 @@ internal class NoteActions(
 
 	public void React(NoteBase target, EmojiResponse emoji)
 	{
+		// This prevents possible duplicates when adding Unicode emojis from the emoji picker
+		var url = string.IsNullOrWhiteSpace(emoji.PublicUrl) ? null : emoji.PublicUrl;
+
 		var x                                  = target.Reactions.FirstOrDefault(p => p.Name == emoji.Name);
-		if (x is null || x.Reacted == false) _ = AddReactAsync(target, emoji.Name, emoji.Sensitive, emoji.PublicUrl);
+		if (x is null || x.Reacted == false) _ = AddReactAsync(target, emoji.Name, emoji.Sensitive, url);
 	}
 
 	public async Task AddReactAsync(NoteBase target, string name, bool sensitive, string? url = null)

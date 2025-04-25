@@ -20,6 +20,11 @@
     grid-template-rows: repeat(auto-fill, minmax(2.5rem, 1fr));
 }
 
+.header {
+    margin-top: 1rem;
+    font-weight: bold;
+}
+
 .dialog {
     z-index: +26;
 }

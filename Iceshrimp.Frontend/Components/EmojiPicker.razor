@@ -1,4 +1,4 @@
-@using AngleSharp.Text
+@using Iceshrimp.Assets.Emoji
 @using Iceshrimp.Frontend.Core.Services
 @using Iceshrimp.Frontend.Localization
 @using Iceshrimp.Shared.Schemas.Web
@@ -11,7 +11,11 @@
 <dialog class="dialog" @ref="EmojiPickerRef">
     <div class="emoji-picker" style="--top: @(_top)px; --left: @(_left)px">
         <input @bind="EmojiFilter" @bind:event="oninput" @bind:after="FilterEmojis" class="search" type="text" placeholder="Search" aria-label="search"/>
-        @foreach (var category in Categories)
+        @if (CustomCategories.Count != 0)
+        {
+            <div class="header">@Loc["Custom"]</div>
+        }
+        @foreach (var category in CustomCategories)
         {
             <details open>
                 <summary aria-label="category">@category.Key</summary>
@@ -25,6 +29,24 @@
                 </div>
             </details>
         }
+        @if (UnicodeCategories.Count != 0)
+        {
+            <div class="header">Unicode</div>
+        }
+        @foreach (var category in UnicodeCategories)
+        {
+            <details open>
+                <summary aria-label="category">@category.Key</summary>
+                <div class="emoji-list">
+                    @foreach (var emoji in category.Value)
+                    {
+                        <div @onclick="() => Select(emoji.Value)" class="emoji" title="@emoji.Slug.Replace('_', ' ')">
+                            <InlineEmoji Name="@emoji.Value" Url="@null" Size="2rem" />
+                        </div>
+                    }
+                </div>
+            </details>
+        }
     </div>
     <ClosingBackdrop OnClose="Close"></ClosingBackdrop>
 </dialog>
@@ -32,20 +54,37 @@
 
 @code {
     private EventCallback<EmojiResponse> OnEmojiSelect  { get; set; }
-    private List<EmojiResponse>          EmojiList      { get; set; } = [];
+    private List<EmojiResponse>          CustomList     { get; set; } = [];
     private ElementReference             EmojiPickerRef { get; set; }
     private float                        _top;
     private float                        _left;
     private IJSInProcessObjectReference  _module = null!;
 
-    private string                                  EmojiFilter { get; set; } = "";
-    private Dictionary<string, List<EmojiResponse>> Categories  { get; set; } = [];
+    private string                                  EmojiFilter       { get; set; } = "";
+    private Dictionary<string, List<EmojiResponse>> CustomCategories  { get; set; } = [];
+    private Dictionary<string, List<Emoji>>         UnicodeCategories { get; set; } = [];
 
     protected override async Task OnInitializedAsync()
     {
         GlobalComponentSvc.EmojiPicker = this;
         _module = (IJSInProcessObjectReference)await Js.InvokeAsync<IJSObjectReference>("import",
                                                                                         "./Components/EmojiPicker.razor.js");
+    }
+
+    private async Task Select(string emoji)
+    {
+        var fakeEmoji = new EmojiResponse
+        {
+            Id        = "",
+            Name      = emoji,
+            Uri       = null,
+            Tags      = [],
+            Category  = null,
+            PublicUrl = "",
+            License   = null,
+            Sensitive = false
+        };
+        await Select(fakeEmoji);
     }
 
     private async Task Select(EmojiResponse emoji)
@@ -61,9 +100,9 @@
 
     public async Task Open(ElementReference root, EventCallback<EmojiResponse> func)
     {
-        if (EmojiList.Count == 0)
+        if (CustomList.Count == 0)
         {
-            EmojiList = await EmojiService.GetEmojiAsync();
+            CustomList = await EmojiService.GetEmojiAsync();
             FilterEmojis();
         }
 
@@ -77,13 +116,18 @@
 
     private void FilterEmojis()
     {
-        Categories = EmojiList
-            .Where(p => p.Name.Contains(EmojiFilter.StripLeadingTrailingSpaces()) || p.Tags.Count(a => a.Contains(EmojiFilter.StripLeadingTrailingSpaces())) != 0)
-            .OrderBy(p => p.Name)
-            .ThenBy(p => p.Id)
-            .GroupBy(p => p.Category)
-            .OrderBy(p => string.IsNullOrEmpty(p.Key))
-            .ThenBy(p => p.Key)
-            .ToDictionary(p => p.Key ?? Loc["Other"], p => p.ToList());
+        CustomCategories = CustomList
+                           .Where(p => p.Name.Contains(EmojiFilter.Trim()) || p.Tags.Count(a => a.Contains(EmojiFilter.Trim())) != 0)
+                           .OrderBy(p => p.Name)
+                           .ThenBy(p => p.Id)
+                           .GroupBy(p => p.Category)
+                           .OrderBy(p => string.IsNullOrEmpty(p.Key))
+                           .ThenBy(p => p.Key)
+                           .ToDictionary(p => p.Key ?? Loc["Other"], p => p.ToList());
+
+        UnicodeCategories = EmojiList.Emojis
+                                     .Where(p => p.Slug.Contains(EmojiFilter.Trim()))
+                                     .GroupBy(p => p.Group)
+                                     .ToDictionary(p => p.Key, p => p.ToList());
     }
 }

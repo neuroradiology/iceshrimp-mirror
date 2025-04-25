@@ -325,7 +325,7 @@
     {
         var pos         = await _module.InvokeAsync<int>("getSelectionStart", Description);
         var text        = UserProfile.Description ?? "";
-        var emojiString = $":{emoji.Name}: ";
+        var emojiString = emoji.Uri != null ? $":{emoji.Name}: " : $"{emoji.Name} ";
         UserProfile.Description = text.Insert(pos, emojiString);
         StateHasChanged();
     }
