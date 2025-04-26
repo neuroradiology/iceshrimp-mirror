@@ -19,8 +19,8 @@ public enum Registrations
 {
     Closed  = 0,
     Invite  = 1,
-    Open    = 2,
-    Approve = 3
+    Approve = 2,
+    Open    = 3
 }
 
 public class Limitations
