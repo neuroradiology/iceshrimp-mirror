@@ -1,0 +1,121 @@
+@page "/mod/registrations"
+@using Iceshrimp.Frontend.Core.Services
+@using Iceshrimp.Frontend.Components
+@using Iceshrimp.Frontend.Localization
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using Microsoft.AspNetCore.Components.Sections
+@using Iceshrimp.Assets.PhosphorIcons
+@using Iceshrimp.Frontend.Core.Miscellaneous
+@using Iceshrimp.Shared.Schemas.Web
+@attribute [Authorize(Roles = "moderator")]
+@layout ModerationLayout
+@inject ApiService                     Api;
+@inject GlobalComponentSvc             Global;
+@inject IStringLocalizer<Localization> Loc;
+
+<HeadTitle Text="@Loc["Registrations"]"/>
+
+<SectionContent SectionName="top-bar">
+    <Icon Name="Icons.UserCircleDashed"></Icon>
+    @Loc["Registrations"]
+</SectionContent>
+
+@if (State == State.Loaded)
+{
+    <div class="registration-list">
+        @foreach (var registration in UserRegistrations)
+        {
+            <div class="registration">
+                <span class="username">@@@registration.Username</span>
+                <span class="date">@Loc["Registered at {0}", registration.CreatedAt.ToLocalTime().ToString("G")]</span>
+                <span>@registration.Reason</span>
+                <div class="buttons">
+                    <span class="button" @onclick="() => ApproveAsync(registration.Id)">
+                        <Icon Name="Icons.Check"/>
+                        @Loc["Approve"]
+                    </span>
+                    <span class="button danger" @onclick="() => RejectAsync(registration.Id)">
+                        <Icon Name="Icons.X"/>
+                        @Loc["Reject"]
+                    </span>
+                </div>
+            </div>
+        }
+    </div>
+    <ScrollEnd ManualLoad="FetchMore" IntersectionChange="FetchMore"></ScrollEnd>
+}
+@if (State is State.Empty)
+{
+    <i>@Loc["No registrations are awaiting approval"]</i>
+}
+@if (State is State.Loading)
+{
+    <div class="loading">
+        <LoadingSpinner Scale="2"/>
+    </div>
+}
+
+@code {
+    private List<RegistrationResponse> UserRegistrations { get; set; } = [];
+    private string?                    MaxId             { get; set; }
+    private State                      State             { get; set; }
+    private string?                    RejectId          { get; set; }
+
+    private async Task ApproveAsync(string userId)
+    {
+        await Api.Moderation.ApproveRegistrationAsync(userId);
+
+        var registration = UserRegistrations.Find(p => p.Id == userId);
+        if (registration != null)
+        {
+            UserRegistrations.Remove(registration);
+            MaxId = UserRegistrations.LastOrDefault()?.Id;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RejectAsync(string userId)
+    {
+        var registration = UserRegistrations.Find(p => p.Id == userId);
+        RejectId = userId;
+        await Global.ConfirmDialog?.Confirm(new EventCallback<bool>(this, RejectAsyncCallback), Loc["Reject @{0}'s registration? This will suspend their account.", registration!.Username], Icons.X, Loc["Reject"])!;
+    }
+
+    private async Task RejectAsyncCallback(bool confirm)
+    {
+        if (!confirm) return;
+
+        await Api.Moderation.RejectRegistrationAsync(RejectId!);
+
+        var registration = UserRegistrations.Find(p => p.Id == RejectId);
+        if (registration != null)
+        {
+            UserRegistrations.Remove(registration);
+            MaxId = UserRegistrations.LastOrDefault()?.Id;
+            StateHasChanged();
+        }
+
+        RejectId = null;
+    }
+
+    private async Task FetchMore()
+    {
+        var res = await Api.Moderation.GetRegistrationsAsync(new PaginationQuery { MaxId = MaxId });
+
+        if (res.Count == 0) return;
+        
+        UserRegistrations.AddRange(res);
+        MaxId = res.Last().Id;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        State = State.Loading;
+
+        UserRegistrations = await Api.Moderation.GetRegistrationsAsync(new PaginationQuery());
+
+        MaxId = UserRegistrations.LastOrDefault()?.Id;
+        State = UserRegistrations.Count != 0 ? State.Loaded : State.Empty;
+    }
+}
