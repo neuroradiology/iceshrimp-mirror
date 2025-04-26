@@ -51,7 +51,7 @@ public class AuthController(DatabaseContext db, UserService userSvc, UserRendere
 			throw GracefulException.BadRequest("Cannot log in as system user");
 		if (user.IsSuspended)
 			throw GracefulException.Unauthorized("Your access has been suspended by the instance administrator.");
-		if (user.RegistrationApproved is false)
+		if (user.RegistrationApproved is false && request is not RegistrationRequest { Reason: not null })
 			throw GracefulException.Unauthorized("Your account registration hasn't been approved.");
 		var settings = await db.UserSettings.FirstOrDefaultAsync(p => p.User == user);
 		if (settings?.Password == null)
