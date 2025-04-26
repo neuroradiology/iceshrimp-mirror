@@ -135,6 +135,14 @@
                     Emojis          = res.User.Emojis,
                     MovedTo         = res.User.MovedTo
                 });
+
+                // If the user is registering to an instance in approval mode we don't want to set the new account as the current session
+                if (RegistrationAvailability is Registrations.Approve)
+                {
+                    AwaitingApproval = true;
+                    return;
+                }
+
                 SessionService.SetSession(res.User.Id);
                 LoginButton.State = StateButton.StateEnum.Success;
                 Navigation.NavigateTo("/");
@@ -143,16 +151,9 @@
         }
         catch (ApiException e)
         {
-            if (e.Response.StatusCode == 401)
-            {
-                AwaitingApproval = true;
-            }
-            else
-            {
-                RegistrationError = e.Response.Message;
-                Error             = true;
-                LoginButton.State = StateButton.StateEnum.Failed;
-            }
+            RegistrationError = e.Response.Message;
+            Error             = true;
+            LoginButton.State = StateButton.StateEnum.Failed;
             StateHasChanged();
         }
     }
