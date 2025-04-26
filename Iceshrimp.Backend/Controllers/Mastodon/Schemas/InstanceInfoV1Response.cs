@@ -29,9 +29,9 @@ public class InstanceInfoV1Response(
 	public string Description => instanceDescription ??
 	                             "This Iceshrimp.NET instance does not appear to have a description";
 
-	[J("registrations")]     public bool RegsOpen   => config.Security.Registrations == Enums.Registrations.Open;
-	[J("invites_enabled")]   public bool RegsInvite => config.Security.Registrations == Enums.Registrations.Invite;
-	[J("approval_required")] public bool RegsClosed => config.Security.Registrations == Enums.Registrations.Closed;
+	[J("registrations")]     public bool RegsEnabled => config.Security.Registrations > Enums.Registrations.Closed;
+	[J("invites_enabled")]   public bool RegsInvite  => config.Security.Registrations == Enums.Registrations.Invite;
+	[J("approval_required")] public bool RegsApprove => config.Security.Registrations == Enums.Registrations.Approve;
 
 	[J("urls")]          public InstanceUrlsV1          Urls          => new(config.Instance);
 	[J("configuration")] public InstanceConfigurationV1 Configuration => new(config.Instance);

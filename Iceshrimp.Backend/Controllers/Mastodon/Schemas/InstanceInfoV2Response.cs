@@ -50,7 +50,8 @@ public class InstanceUrlsV2(Config.InstanceSection config)
 public class InstanceRegistrations(Config.SecuritySection config)
 {
 	[J("enabled")]           public bool    Enabled          => config.Registrations > Enums.Registrations.Closed;
-	[J("approval_required")] public bool    ApprovalRequired => config.Registrations < Enums.Registrations.Open;
+	[J("approval_required")] public bool    ApprovalRequired => config.Registrations is Enums.Registrations.Invite or Enums.Registrations.Approve;
+	[J("reason_required")]   public bool    ReasonRequired   => config.Registrations == Enums.Registrations.Approve;
 	[J("message")]           public string? Message          => null;
 	[J("url")]               public string? Url              => null;
 }
