@@ -48,7 +48,10 @@ public class AuthorizeModel(DatabaseContext db) : PageModel
 		{
 			var tokens = sessions.Split(',');
 			AuthenticatedUsers = await db.Sessions
-			                             .Where(p => tokens.Contains(p.Token) && p.Active)
+			                             .Where(p => tokens.Contains(p.Token)
+			                                         && p.Active
+			                                         && !p.User.IsSuspended
+			                                         && p.User.RegistrationApproved != false)
 			                             .Select(p => p.User)
 			                             .ToListAsync();
 		}
@@ -75,6 +78,8 @@ public class AuthorizeModel(DatabaseContext db) : PageModel
 			                                               p.UsernameLower == username.ToLowerInvariant()) ??
 			       throw Forbidden();
 			if (user.IsSystemUser) throw GracefulException.BadRequest("Cannot log in as system user");
+			if (user.IsSuspended) throw GracefulException.Unauthorized("Your access has been suspended by the instance administrator.");
+			if (user.RegistrationApproved is false) throw GracefulException.Unauthorized("Your account registration hasn't been approved.");
 			var userSettings = await db.UserSettings.FirstOrDefaultAsync(p => p.User == user);
 			if (userSettings?.Password == null)
 				throw Forbidden();
