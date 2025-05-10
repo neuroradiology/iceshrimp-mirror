@@ -54,6 +54,9 @@ public class AuthenticationMiddleware(
 				throw GracefulException
 					.Unauthorized("Your access has been suspended by the instance administrator.");
 
+			if (oauthToken?.User.RegistrationApproved is false)
+				throw GracefulException.Unauthorized("Your account registration hasn't been approved.");
+
 			if (oauthToken == null)
 			{
 				await next(ctx);
