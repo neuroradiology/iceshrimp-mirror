@@ -1,6 +1,6 @@
 @using Iceshrimp.Frontend.Core.Miscellaneous
 
-@if (Url != null)
+@if (!string.IsNullOrEmpty(Url))
 {
     // Custom emojis
     <img class="custom-reaction @(Hover ? "hover" : "") @(Wide ? "wide" : "")" style="font-size: @Size" src="@Url"

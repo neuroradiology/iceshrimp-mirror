@@ -1,16 +1,30 @@
+@using Blazored.LocalStorage
 @using Iceshrimp.Assets.Emoji
 @using Iceshrimp.Frontend.Core.Services
 @using Iceshrimp.Frontend.Localization
 @using Iceshrimp.Shared.Schemas.Web
 @using Microsoft.Extensions.Localization
-@inject EmojiService       EmojiService
-@inject GlobalComponentSvc GlobalComponentSvc
-@inject IJSRuntime         Js
+@inject EmojiService                   EmojiService
+@inject GlobalComponentSvc             GlobalComponentSvc
+@inject IJSRuntime                     Js
 @inject IStringLocalizer<Localization> Loc;
+@inject ISyncLocalStorageService       LocalStorage;
 
 <dialog class="dialog" @ref="EmojiPickerRef">
     <div class="emoji-picker" style="--top: @(_top)px; --left: @(_left)px">
         <input @bind="EmojiSearch" @bind:event="oninput" class="search" type="text" placeholder="Search" aria-label="search"/>
+        @if (RecentEmojis.Count != 0 && string.IsNullOrWhiteSpace(EmojiFilter))
+        {
+            <div class="header">@Loc["Recent"]</div>
+            <div class="emoji-list">
+                @foreach (var emoji in RecentEmojis)
+                {
+                    <div @onclick="() => Select(emoji)" class="emoji" title=":@emoji.Name:">
+                        <InlineEmoji Name="@emoji.Name" Url="@emoji.PublicUrl" Lazy="false" Size="2rem"/>
+                    </div>
+                }
+            </div>
+        }
         <div class="header">@Loc["Custom"]</div>
         @foreach (var category in CustomCategories)
         {
@@ -53,6 +67,7 @@
 @code {
     private EventCallback<EmojiResponse> OnEmojiSelect  { get; set; }
     private List<EmojiResponse>          CustomList     { get; set; } = [];
+    private List<EmojiResponse>          RecentEmojis   { get; set; } = [];
     private ElementReference             EmojiPickerRef { get; set; }
     private float                        _top;
     private float                        _left;
@@ -106,6 +121,9 @@
 
     private async Task Select(EmojiResponse emoji)
     {
+        RecentEmojis.Insert(0, emoji);
+        LocalStorage.SetItem("recent_emojis", RecentEmojis.DistinctBy(p => p.Name).Take(10).ToList());
+
         await OnEmojiSelect.InvokeAsync(emoji);
         Close();
     }
@@ -130,6 +148,8 @@
             CustomList = await EmojiService.GetEmojiAsync();
             CreateCategories();
         }
+
+        RecentEmojis = LocalStorage.GetItem<List<EmojiResponse>>("recent_emojis") ?? [];
 
         _filterThrottle = new Timer(Filter, null, TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(300));
 
