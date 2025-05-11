@@ -10,7 +10,7 @@
 
 <dialog class="dialog" @ref="EmojiPickerRef">
     <div class="emoji-picker" style="--top: @(_top)px; --left: @(_left)px">
-        <input @bind="EmojiFilter" @bind:event="oninput" class="search" type="text" placeholder="Search" aria-label="search"/>
+        <input @bind="EmojiSearch" @bind:event="oninput" class="search" type="text" placeholder="Search" aria-label="search"/>
         <div class="header">@Loc["Custom"]</div>
         @foreach (var category in CustomCategories)
         {
@@ -58,10 +58,12 @@
     private float                        _left;
     private IJSInProcessObjectReference  _module = null!;
 
+    private string                                  EmojiSearch       { get; set; } = "";
     private string                                  EmojiFilter       { get; set; } = "";
     private Dictionary<string, List<EmojiResponse>> CustomCategories  { get; set; } = [];
     private Dictionary<string, List<Emoji>>         UnicodeCategories { get; set; } = [];
     private string                                  SkinTone          { get; set; } = "";
+    private Timer?                                  _filterThrottle;
 
     protected override async Task OnInitializedAsync()
     {
@@ -110,7 +112,15 @@
 
     private void Close()
     {
+        _filterThrottle?.Dispose();
         _module.InvokeVoid("closeDialog", EmojiPickerRef);
+    }
+
+    private void Filter(object? _)
+    {
+        if (EmojiFilter == EmojiSearch) return;
+        EmojiFilter = EmojiSearch;
+        StateHasChanged();
     }
 
     public async Task Open(ElementReference root, EventCallback<EmojiResponse> func)
@@ -120,6 +130,8 @@
             CustomList = await EmojiService.GetEmojiAsync();
             CreateCategories();
         }
+
+        _filterThrottle = new Timer(Filter, null, TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(300));
 
         OnEmojiSelect = func;
         var pos = _module.Invoke<List<float>>("getPosition", root);
