@@ -20,7 +20,7 @@
                     @foreach (var emoji in category.Value.Where(p => p.Name.Contains(EmojiFilter.Trim()) || p.Tags.Any(a => a.Contains(EmojiFilter.Trim()))))
                     {
                         <div @onclick="() => Select(emoji)" class="emoji" title=":@emoji.Name:">
-                            <InlineEmoji Name="@emoji.Name" Url="@emoji.PublicUrl" Size="2rem"/>
+                            <InlineEmoji Name="@emoji.Name" Url="@emoji.PublicUrl" Lazy="false" Size="2rem"/>
                         </div>
                     }
                 </div>
@@ -39,7 +39,7 @@
                     {
                         var value = emoji.SkinToneSupport ? emoji.Value + SkinTone : emoji.Value;
                         <div @onclick="() => Select(value)" class="emoji" title="@emoji.Slug.Replace('_', ' ')">
-                            <InlineEmoji Name="@value" Url="@null" Size="2rem" />
+                            <InlineEmoji Name="@value" Url="@null" Lazy="false" Size="2rem" />
                         </div>
                     }
                 </div>
