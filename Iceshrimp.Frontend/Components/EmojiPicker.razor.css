@@ -7,17 +7,20 @@
     padding: 1rem;
     border-radius: 1rem;
     min-width: 15rem;
+    max-width: 30rem;
     min-height: 10rem;
-    max-height: 20rem;
+    height: 20rem;
+    max-height: 30rem;
     overflow: auto;
     top: calc(var(--top) + 2.5rem);
     left: calc(var(--left) - 5.5rem);
+    resize: both;
 }
 
 .emoji-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
-    grid-template-rows: repeat(auto-fill, minmax(2.5rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 
 details:has(.emoji-list:empty) {
@@ -73,18 +76,20 @@ summary {
         position: fixed;
         width: 100vw;
         max-width: 100vw;
+        height: 30rem;
         max-height: 30rem;
         border-bottom: none;
         border-left: none;
         border-right: none;
         border-radius: 0;
+        resize: none;
     }
 
     .emoji-list {
-        gap: 0.2rem;
+        gap: 0.6rem;
         margin: 0.5rem 0;
     }
-    
+
     ::deep {
         .emoji {
             .custom-reaction, .unicode-reaction {
