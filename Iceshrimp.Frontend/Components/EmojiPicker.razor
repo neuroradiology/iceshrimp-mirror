@@ -10,17 +10,14 @@
 
 <dialog class="dialog" @ref="EmojiPickerRef">
     <div class="emoji-picker" style="--top: @(_top)px; --left: @(_left)px">
-        <input @bind="EmojiFilter" @bind:event="oninput" @bind:after="FilterEmojis" class="search" type="text" placeholder="Search" aria-label="search"/>
-        @if (CustomCategories.Count != 0)
-        {
-            <div class="header">@Loc["Custom"]</div>
-        }
+        <input @bind="EmojiFilter" @bind:event="oninput" class="search" type="text" placeholder="Search" aria-label="search"/>
+        <div class="header">@Loc["Custom"]</div>
         @foreach (var category in CustomCategories)
         {
             <details open>
                 <summary aria-label="category">@category.Key</summary>
                 <div class="emoji-list">
-                    @foreach (var emoji in category.Value)
+                    @foreach (var emoji in category.Value.Where(p => p.Name.Contains(EmojiFilter.Trim()) || p.Tags.Any(a => a.Contains(EmojiFilter.Trim()))))
                     {
                         <div @onclick="() => Select(emoji)" class="emoji" title=":@emoji.Name:">
                             <InlineEmoji Name="@emoji.Name" Url="@emoji.PublicUrl" Size="2rem"/>
@@ -29,19 +26,16 @@
                 </div>
             </details>
         }
-        @if (UnicodeCategories.Count != 0)
-        {
-            <div class="header unicode">
-                Unicode
-                <Dropdown TBind="string" Elements="@CreateSkinToneDropdown()" @bind-Value="SkinTone"/>
-            </div>
-        }
+        <div class="header unicode">
+            Unicode
+            <Dropdown TBind="string" Elements="@CreateSkinToneDropdown()" @bind-Value="SkinTone"/>
+        </div>
         @foreach (var category in UnicodeCategories)
         {
             <details open>
                 <summary aria-label="category">@category.Key</summary>
                 <div class="emoji-list">
-                    @foreach (var emoji in category.Value)
+                    @foreach (var emoji in category.Value.Where(p => p.Slug.Contains(EmojiFilter.Trim())))
                     {
                         var value = emoji.SkinToneSupport ? emoji.Value + SkinTone : emoji.Value;
                         <div @onclick="() => Select(value)" class="emoji" title="@emoji.Slug.Replace('_', ' ')">
@@ -124,7 +118,7 @@
         if (CustomList.Count == 0)
         {
             CustomList = await EmojiService.GetEmojiAsync();
-            FilterEmojis();
+            CreateCategories();
         }
 
         OnEmojiSelect = func;
@@ -135,19 +129,16 @@
         _module.InvokeVoid("openDialog", EmojiPickerRef);
     }
 
-    private void FilterEmojis()
+    private void CreateCategories()
     {
         CustomCategories = CustomList
-                           .Where(p => p.Name.Contains(EmojiFilter.Trim()) || p.Tags.Count(a => a.Contains(EmojiFilter.Trim())) != 0)
                            .OrderBy(p => p.Name)
-                           .ThenBy(p => p.Id)
                            .GroupBy(p => p.Category)
                            .OrderBy(p => string.IsNullOrEmpty(p.Key))
                            .ThenBy(p => p.Key)
                            .ToDictionary(p => p.Key ?? Loc["Other"], p => p.ToList());
 
         UnicodeCategories = EmojiList.Emojis
-                                     .Where(p => p.Slug.Contains(EmojiFilter.Trim()))
                                      .GroupBy(p => p.Group)
                                      .ToDictionary(p => p.Key, p => p.ToList());
     }

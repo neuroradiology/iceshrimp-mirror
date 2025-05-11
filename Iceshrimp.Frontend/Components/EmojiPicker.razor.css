@@ -20,6 +20,10 @@
     grid-template-rows: repeat(auto-fill, minmax(2.5rem, 1fr));
 }
 
+details:has(.emoji-list:empty) {
+    display: none;
+}
+
 .header {
     margin-top: 1rem;
     font-weight: bold;
