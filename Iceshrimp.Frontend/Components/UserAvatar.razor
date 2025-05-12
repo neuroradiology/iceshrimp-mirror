@@ -3,15 +3,14 @@
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Localization> Loc;
 
-<img class="avatar"
-     style="--size: @Size;"
-     src="@(LoadError ? $"/identicon/{User.Id}" : User.AvatarUrl)"
-     alt="@(User.AvatarAlt ?? FallbackAlt())"
-     title="@(Title ? User.AvatarAlt ?? FallbackAlt() : "")"
-     role="@Role"
-     loading="lazy"
-     @onclick="OnClick"
-     @onerror="() => { LoadError = true; }"/>
+<span class="avatar @(User.IsCat ? "cat" : "")" title="@(Title ? User.AvatarAlt ?? FallbackAlt() : "")" role="@Role"
+      @onclick="OnClick">
+    <img style="--size: @Size;"
+         src="@(LoadError ? $"/identicon/{User.Id}" : User.AvatarUrl)"
+         alt="@(User.AvatarAlt ?? FallbackAlt())"
+         loading="lazy"
+         @onerror="() => { LoadError = true; }"/>
+</span>
 
 @code {
     [Parameter, EditorRequired] public required UserResponse  User      { get; set; }
