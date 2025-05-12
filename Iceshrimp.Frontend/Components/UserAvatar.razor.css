@@ -28,14 +28,62 @@
     z-index: -1;
 }
 
+.cat:hover {
+    cursor: grab;
+}
+
+@keyframes cat-ears-left {
+    0%, 5% {
+        rotate: 0deg;
+    }
+    35% {
+        rotate: -20deg;
+    }
+    55% {
+        rotate: -15deg;
+    }
+    75% {
+        rotate: -30deg;
+    }
+    100% {
+        rotate: 0deg;
+    }
+}
+
+@keyframes cat-ears-right {
+    0%, 5% {
+        rotate: 0deg;
+    }
+    35% {
+        rotate: 20deg;
+    }
+    55% {
+        rotate: 15deg;
+    }
+    75% {
+        rotate: 30deg;
+    }
+    100% {
+        rotate: 0deg;
+    }
+}
+
 .cat:before {
     left: 0;
     border-radius: 0 75% 75%;
     transform: rotate(37.5deg) skew(30deg);
 }
 
+.cat:hover:before {
+    animation: 0.8s linear cat-ears-left infinite;
+}
+
 .cat:after {
     right: 0;
     border-radius: 75% 0 75% 75%;
     transform: rotate(-37.5deg) skew(-30deg);
+}
+
+.cat:hover:after {
+    animation: 0.8s linear cat-ears-right infinite;
 }
