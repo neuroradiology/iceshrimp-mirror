@@ -17,9 +17,9 @@ public class UserResponse : IIdentifiable
 	public required string? InstanceName    { get; set; }
 	public required string? InstanceIconUrl { get; set; }
 
-	public bool                IsBot  { get; set; } = false;
-	public bool                IsCat  { get; set; } = false;
-	public List<EmojiResponse> Emojis { get; set; } = [];
+	public required bool                IsBot  { get; set; }
+	public required bool                IsCat  { get; set; }
+	public required List<EmojiResponse> Emojis { get; set; } = [];
 
 	[JI(Condition = WhenWritingNull)] public string? MovedTo { get; set; }
 }

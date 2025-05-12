@@ -79,6 +79,8 @@ internal class SessionService
 				Host            = res.User.Host,
 				IsAdmin         = res.IsAdmin ?? false,
 				IsModerator     = res.IsModerator ?? false,
+				IsBot           = res.User.IsBot,
+				IsCat           = res.User.IsCat,
 				Emojis          = res.User.Emojis,
 				MovedTo         = res.User.MovedTo
 			};
