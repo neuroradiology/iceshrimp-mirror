@@ -10,7 +10,7 @@ else if (EmojiHelper.IsEmoji(Name))
 {
     // Twemoji
     <img class="custom-reaction @(Hover ? "hover" : "")" style="font-size: @Size"
-         src="/_content/Iceshrimp.Assets.Emoji/twemoji/@(EmojiHelper.GetCodepoints(Name)).svg" alt="@Name"
+         src="/_content/Iceshrimp.Assets.Twemoji/svg/@(EmojiHelper.GetCodepoints(Name)).svg" alt="@Name"
          draggable="false" loading="@(Lazy ? "lazy" : "eager")"/>
 }
 else
