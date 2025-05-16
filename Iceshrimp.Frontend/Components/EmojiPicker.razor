@@ -53,7 +53,7 @@
                     {
                         var value = emoji.SkinToneSupport ? emoji.Value + SkinTone : emoji.Value;
                         <div @onclick="() => Select(value)" class="emoji">
-                            <InlineEmoji Name="@value" Url="@null" Lazy="false" Size="2rem" />
+                            <InlineEmoji Name="@value" Url="@null" Lazy="false" Size="2rem" Slug="@emoji.Slug.Replace('_', ' ')"/>
                         </div>
                     }
                 </div>
