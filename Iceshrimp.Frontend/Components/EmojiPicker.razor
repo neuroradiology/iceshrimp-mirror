@@ -10,7 +10,7 @@
 @inject IStringLocalizer<Localization> Loc;
 @inject ISyncLocalStorageService       LocalStorage;
 
-<dialog class="dialog" @ref="EmojiPickerRef">
+<dialog @onkeyup="HandleKeyUp" class="dialog" @ref="EmojiPickerRef">
     <div class="emoji-picker" style="--top: @(_top)px; --left: @(_left)px">
         <input @bind="EmojiSearch" @bind:event="oninput" class="search" type="text" placeholder="Search" aria-label="search"/>
         @if (RecentEmojis.Count != 0 && string.IsNullOrWhiteSpace(EmojiFilter))
@@ -85,6 +85,14 @@
         GlobalComponentSvc.EmojiPicker = this;
         _module = (IJSInProcessObjectReference)await Js.InvokeAsync<IJSObjectReference>("import",
                                                                                         "./Components/EmojiPicker.razor.js");
+    }
+
+    private void HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            Close();
+        }
     }
 
     private IList<DropdownElement<string>> CreateSkinToneDropdown()
