@@ -1,16 +1,18 @@
+@using Iceshrimp.Assets.Emoji
 @using Iceshrimp.Frontend.Core.Miscellaneous
 
 @if (!string.IsNullOrEmpty(Url))
 {
     // Custom emojis
     <img class="custom-reaction @(Hover ? "hover" : "") @(Wide ? "wide" : "")" style="font-size: @Size" src="@Url"
-         alt="@Name" draggable="false" loading="@(Lazy ? "lazy" : "eager")"/>
+         alt="@Name" title="@(Title ? Name : "")" draggable="false" loading="@(Lazy ? "lazy" : "eager")"/>
 }
 else if (EmojiHelper.IsEmoji(Name))
 {
     // Twemoji
     <img class="custom-reaction @(Hover ? "hover" : "")" style="font-size: @Size"
          src="/_content/Iceshrimp.Assets.Twemoji/svg/@(EmojiHelper.GetCodepoints(Name)).svg" alt="@Name"
+         title="@(Title ? EmojiList.Emojis.FirstOrDefault(p => p.Value == Name)?.Slug.Replace('_', ' ') : "")"
          draggable="false" loading="@(Lazy ? "lazy" : "eager")"/>
 }
 else
@@ -25,5 +27,6 @@ else
     [Parameter]                 public          bool    Hover { get; set; }
     [Parameter]                 public          bool    Lazy  { get; set; } = true;
     [Parameter]                 public          string  Size  { get; set; } = "1.5em";
+    [Parameter]                 public          bool    Title { get; set; } = true;
     [Parameter]                 public          bool    Wide  { get; set; }
 }

@@ -19,7 +19,7 @@
             <div class="emoji-list">
                 @foreach (var emoji in RecentEmojis)
                 {
-                    <div @onclick="() => Select(emoji)" class="emoji" title=":@emoji.Name:">
+                    <div @onclick="() => Select(emoji)" class="emoji">
                         <InlineEmoji Name="@emoji.Name" Url="@emoji.PublicUrl" Lazy="false" Size="2rem"/>
                     </div>
                 }
@@ -33,7 +33,7 @@
                 <div class="emoji-list">
                     @foreach (var emoji in category.Value.Where(p => p.Name.ToLower().Contains(EmojiFilter) || p.Tags.Any(a => a.ToLower().Contains(EmojiFilter))))
                     {
-                        <div @onclick="() => Select(emoji)" class="emoji" title=":@emoji.Name:">
+                        <div @onclick="() => Select(emoji)" class="emoji">
                             <InlineEmoji Name="@emoji.Name" Url="@emoji.PublicUrl" Lazy="false" Size="2rem"/>
                         </div>
                     }
@@ -52,7 +52,7 @@
                     @foreach (var emoji in category.Value.Where(p => p.Slug.Contains(EmojiFilter)))
                     {
                         var value = emoji.SkinToneSupport ? emoji.Value + SkinTone : emoji.Value;
-                        <div @onclick="() => Select(value)" class="emoji" title="@emoji.Slug.Replace('_', ' ')">
+                        <div @onclick="() => Select(value)" class="emoji">
                             <InlineEmoji Name="@value" Url="@null" Lazy="false" Size="2rem" />
                         </div>
                     }

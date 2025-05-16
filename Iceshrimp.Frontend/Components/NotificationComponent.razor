@@ -31,7 +31,7 @@
                         <span class="notification-text">@Loc["liked note"]</span> 
                         break; 
                     case { Note: not null, Reaction: not null, Type: "reaction" }:
-                        <span class="notification-reaction" title="@NotificationResponse.Reaction.Name">
+                        <span class="notification-reaction">
                             <InlineEmoji Name="@NotificationResponse.Reaction.Name" Url="@NotificationResponse.Reaction.Url" Hover="true" Size="1.25em"/>
                         </span>
                         <span class="notification-text">@Loc["reacted to your note"]</span>

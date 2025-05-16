@@ -1,7 +1,7 @@
 @using Iceshrimp.Frontend.Core.Services.NoteStore
 @using Iceshrimp.Shared.Schemas.Web
 @inject NoteActions NoteActions;
-<button @onclick="React" class="reaction @(Reaction.Reacted ? "reacted" : "")" title="@Reaction.Name">
+<button @onclick="React" class="reaction @(Reaction.Reacted ? "reacted" : "")">
     <InlineEmoji Name="@Reaction.Name" Url="@Reaction.Url" Wide="true"/>
     <span class="count">
         @Reaction.Count
