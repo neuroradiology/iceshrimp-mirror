@@ -248,7 +248,7 @@ public static partial class MfmRenderer
 
 			var image = CreateElement("img");
 			image.ClassName = "unicode-emoji";
-			image.SetAttribute("src", $"/_content/Iceshrimp.Assets.Emoji/twemoji/{codepoints}.svg");
+			image.SetAttribute("src", $"/_content/Iceshrimp.Assets.Twemoji/svg/{codepoints}.svg");
 			image.SetAttribute("alt", original);
 			image.SetAttribute("title",
 			                   EmojiList.Emojis.FirstOrDefault(p => p.Value == original)?.Slug.Replace('_', ' '));
