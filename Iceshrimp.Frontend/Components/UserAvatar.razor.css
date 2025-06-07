@@ -9,3 +9,7 @@
     overflow: clip;
     color: transparent;
 }
+
+.avatar[role="link"] {
+    cursor: pointer;
+}

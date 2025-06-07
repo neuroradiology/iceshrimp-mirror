@@ -2,6 +2,7 @@
 @using Iceshrimp.Frontend.Components.Note
 @using Iceshrimp.Shared.Schemas.Web
 @inject NavigationManager Navigation
+
 @if (Note.Filtered is { Hide: true }) { }
 else
 {
@@ -10,7 +11,7 @@ else
         {
             <div class="ancestor-wrapper">
                 <div class="note-indent">
-                    <UserAvatar User="@Note.Reply.User"/>
+                    <UserAvatar User="@Note.Reply.User" OnClick="@OpenProfile" Role="link" />
                     <Line></Line>
                 </div>
                 <div class="note">
@@ -26,4 +27,15 @@ else
 
 @code {
     [Parameter] [EditorRequired] public required NoteResponse Note { get; set; }
+
+    private void OpenProfile()
+    {
+        var path = $"@{Note?.Reply?.User.Username}";
+        if (Note?.Reply?.User?.Host?.Length > 0)
+        {
+            path += $"@{Note?.Reply.User.Host}";
+        }
+
+        Navigation.NavigateTo($"/{path}");
+    }
 }
