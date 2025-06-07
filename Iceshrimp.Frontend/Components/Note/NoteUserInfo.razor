@@ -27,12 +27,12 @@
 
     private void OpenProfile()
     {
-        var path = $"@{User.Username}";
-        if (User.Host?.Length > 0)
+        var path = $"/@{User.Username}";
+        if (User.Host != null)
         {
             path += $"@{User.Host}";
         }
 
-        Nav.NavigateTo($"/{path}");
+        Nav.NavigateTo(path);
     }
 }

@@ -30,12 +30,12 @@ else
 
     private void OpenProfile()
     {
-        var path = $"@{Note?.Reply?.User.Username}";
-        if (Note?.Reply?.User?.Host?.Length > 0)
+        var path = $"/@{Note?.Reply?.User.Username}";
+        if (Note?.Reply?.User.Host != null)
         {
             path += $"@{Note?.Reply.User.Host}";
         }
 
-        Navigation.NavigateTo($"/{path}");
+        Navigation.NavigateTo(path);
     }
 }
