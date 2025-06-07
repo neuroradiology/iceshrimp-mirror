@@ -149,9 +149,7 @@
             <div class="notes">
                 @foreach (var note in UserNotes)
                 {
-                    <div class="note-container">
-                        <Note NoteResponse="note" OpenNote="true"/>
-                    </div>
+                    <TimelineNote Note="note"></TimelineNote>
                 }
             </div>
             <ScrollEnd IntersectionChange="AddNotes" ManualLoad="AddNotes" Class="end"/>
