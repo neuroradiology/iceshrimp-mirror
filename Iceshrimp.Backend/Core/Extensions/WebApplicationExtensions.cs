@@ -29,7 +29,7 @@ public static class WebApplicationExtensions
 		          .UseMiddleware<AuthenticationMiddleware>()
 		          .UseRateLimiter()
 		          .UseMiddleware<AuthorizationMiddleware>()
-		          .UseMiddleware<FederationSemaphoreMiddleware>()
+		          .UseMiddleware<RequestPrioritizationMiddleware>()
 		          .UseMiddleware<AuthorizedFetchMiddleware>()
 		          .UseMiddleware<InboxValidationMiddleware>()
 		          .UseOutputCache()

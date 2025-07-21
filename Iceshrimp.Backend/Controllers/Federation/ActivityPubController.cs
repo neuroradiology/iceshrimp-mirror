@@ -21,7 +21,6 @@ using Newtonsoft.Json.Linq;
 namespace Iceshrimp.Backend.Controllers.Federation;
 
 [FederationApiController]
-[FederationSemaphore]
 [UseNewtonsoftJson]
 [ProducesActivityStreamsPayload]
 public class ActivityPubController(

@@ -333,7 +333,7 @@ public sealed class Config
 	{
 		public QueueConcurrencySection QueueConcurrency { get; init; } = new();
 
-		[Range(0, int.MaxValue)] public int FederationRequestHandlerConcurrency { get; init; } = 0;
+		[Range(0, int.MaxValue)] public int ConcurrentRequests { get; init; } = 0;
 	}
 
 	public sealed class QueueConcurrencySection
