@@ -127,18 +127,19 @@ public class TimelineController(DatabaseContext db, NoteRenderer noteRenderer, C
 
 	[HttpGet("bookmarks")]
 	[ProducesResults(HttpStatusCode.OK)]
-	public async Task<IEnumerable<NoteResponse>> GetBookmarksTimeline(PaginationQuery pq)
+	[RestPagination(20, 80)]
+	public async Task<PaginationWrapper<IEnumerable<NoteResponse>>> GetBookmarksTimeline(PaginationQuery pq)
 	{
 		var user  = HttpContext.GetUserOrFail();
 		var notes = await db.NoteBookmarks
 		                    .Where(p => p.User == user)
 		                    .IncludeCommonProperties()
-		                    .Select(p => p.Note)
 		                    .Paginate(pq, ControllerContext)
-		                    .PrecomputeVisibilities(user)
+		                    .Wrap(p => p.Note.WithPrecomputedVisibilities(user))
 		                    .ToListAsync();
 
-		return await noteRenderer.RenderManyAsync(notes.EnforceRenoteReplyVisibility(), user);
+		var res = await noteRenderer.RenderManyAsync(notes.Select(p => p.Entity).EnforceRenoteReplyVisibility(), user);
+		return HttpContext.CreatePaginationWrapper(pq, notes, res);
 	}
 
 	[HttpGet("remote/{instance}")]

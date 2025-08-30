@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Iceshrimp.Shared.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -8,7 +9,7 @@ namespace Iceshrimp.Backend.Core.Database.Tables;
 [Table("note_bookmark")]
 [Index(nameof(UserId), nameof(NoteId), IsUnique = true)]
 [Index(nameof(UserId))]
-public class NoteBookmark
+public class NoteBookmark : IIdentifiable
 {
 	[Key]
 	[Column("id")]
