@@ -354,9 +354,6 @@ public class StatusController(
 	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity)]
 	public async Task<StatusEntity> PostNote([FromHybrid] StatusSchemas.PostStatusRequest request)
 	{
-		if (request.Preview)
-			throw GracefulException.UnprocessableEntity("Previewing is not supported yet");
-
 		var token = HttpContext.GetOauthToken() ?? throw new Exception("Token must not be null at this stage");
 		var user  = token.User;
 
@@ -492,18 +489,31 @@ public class StatusController(
 		if (quote != null && request.Text != null && newText != null && urls.OfType<string>().Contains(quoteUri))
 			request.Text = newText;
 
-		var note = await noteSvc.CreateNoteAsync(new NoteService.NoteCreationData
+		var note = new Note();
+		if (!request.Preview)
 		{
-			User        = user,
-			Visibility  = visibility,
-			Text        = request.Text,
-			Cw          = request.Cw,
-			Reply       = reply,
-			Renote      = quote,
-			Attachments = attachments,
-			Poll        = poll,
-			LocalOnly   = request.LocalOnly
-		});
+			note = await noteSvc.CreateNoteAsync(new NoteService.NoteCreationData
+			{
+				User        = user,
+				Visibility  = visibility,
+				Text        = request.Text,
+				Cw          = request.Cw,
+				Reply       = reply,
+				Renote      = quote,
+				Attachments = attachments,
+				Poll        = poll,
+				LocalOnly   = request.LocalOnly
+			});
+		}
+		else
+		{
+			note = new Note
+			{
+				Id          = "",
+				User        = user,
+				Text        = request.Text
+			};
+		}
 
 		if (idempotencyKey != null)
 			await cache.SetAsync($"idempotency:{user.Id}:{idempotencyKey}", note.Id, TimeSpan.FromHours(24));
