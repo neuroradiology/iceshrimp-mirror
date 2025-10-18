@@ -489,8 +489,17 @@ public class StatusController(
 		if (quote != null && request.Text != null && newText != null && urls.OfType<string>().Contains(quoteUri))
 			request.Text = newText;
 
-		var note = new Note();
-		if (!request.Preview)
+		Note note;
+		if (request.Preview)
+		{
+			note = new Note
+			{
+				Id   = "",
+				User = user,
+				Text = request.Text
+			};
+		}
+		else
 		{
 			note = await noteSvc.CreateNoteAsync(new NoteService.NoteCreationData
 			{
@@ -504,15 +513,6 @@ public class StatusController(
 				Poll        = poll,
 				LocalOnly   = request.LocalOnly
 			});
-		}
-		else
-		{
-			note = new Note
-			{
-				Id          = "",
-				User        = user,
-				Text        = request.Text
-			};
 		}
 
 		if (idempotencyKey != null)
