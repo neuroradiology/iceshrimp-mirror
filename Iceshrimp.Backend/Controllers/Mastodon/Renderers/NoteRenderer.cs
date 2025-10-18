@@ -227,6 +227,83 @@ public class NoteRenderer(
 		return res;
 	}
 
+	public async Task<StatusEntity> RenderPreviewAsync(
+		Note note, User? user
+	)
+	{
+		var uri= note.Uri ?? note.GetPublicUri(config.Value);
+		var account = await userRenderer.RenderAsync(note.User, user);
+		var emoji = await GetEmojiAsync([note]);
+		var visibility = flags.IsPleroma.Value && note.LocalOnly
+			? "local"
+			: StatusEntity.EncodeVisibility(note.Visibility);
+		var mentions = await GetMentionsAsync([note]);
+		var tags = note.Tags.Select(tag => new StatusTags
+		               {
+			               Name = tag,
+			               Url  = $"https://{config.Value.WebDomain}/tags/{tag}"
+		               })
+		               .ToList();
+		var attachments = await GetAttachmentsAsync([note]);
+		var inlineMedia = attachments.Select(p => new MfmInlineMedia(p.Type switch
+		{
+			AttachmentType.Audio                       => MfmInlineMedia.MediaType.Audio,
+			AttachmentType.Video                       => MfmInlineMedia.MediaType.Video,
+			AttachmentType.Image or AttachmentType.Gif => MfmInlineMedia.MediaType.Image,
+			_                                          => MfmInlineMedia.MediaType.Other
+		}, p.RemoteUrl ?? p.Url, p.Description)).ToList();
+		var mentionedUsers = mentions.Select(p => new Note.MentionedUser
+		                             {
+			                             Host     = p.Host ?? config.Value.AccountDomain,
+			                             Uri      = p.Uri,
+			                             Username = p.Username,
+			                             Url      = p.Url
+		                             })
+		                             .ToList();
+		var (content, _) = mfmConverter.ToHtml(note.Text ?? "", mentionedUsers, note.UserHost, null,
+		                                       false, false, media: inlineMedia);
+
+		var res = new StatusEntity
+		{
+			Id               = note.Id,
+			Uri              = uri,
+			Url              = note.Url ?? uri,
+			Account          = account,
+			ReplyId          = note.ReplyId,
+			ReplyUserId      = note.MastoReplyUserId ?? note.ReplyUserId,
+			MastoReplyUserId = note.MastoReplyUserId,
+			Renote           = null,
+			Quote            = null,
+			QuoteId          = note.IsQuote ? note.RenoteId : null,
+			ContentType      = "text/x.misskeymarkdown",
+			CreatedAt        = note.CreatedAt.ToStringIso8601Like(),
+			EditedAt         = note.UpdatedAt?.ToStringIso8601Like(),
+			RepliesCount     = note.RepliesCount,
+			RenoteCount      = note.RenoteCount,
+			FavoriteCount    = note.LikeCount,
+			IsFavorited      = false,
+			IsRenoted        = false,
+			IsBookmarked     = false,
+			IsMuted          = false,
+			IsSensitive      = false,
+			ContentWarning   = "",
+			Visibility       = visibility,
+			Content          = content,
+			Text             = note.Text,
+			Mentions         = mentions,
+			IsPinned         = false,
+			Attachments      = attachments,
+			Emojis           = emoji,
+			Poll             = null,
+			Reactions        = [],
+			Tags             = tags,
+			Filtered         = [],
+			Pleroma          = null
+		};
+
+		return res;
+	}
+
 	public async Task<List<StatusEdit>> RenderHistoryAsync(Note note, User? user)
 	{
 		var edits = await db.NoteEdits.Where(p => p.Note == note).OrderBy(p => p.Id).ToListAsync();

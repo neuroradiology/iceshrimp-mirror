@@ -37,7 +37,8 @@ public class StatusController(
 	CacheService cache,
 	IOptions<Config.InstanceSection> config,
 	IOptionsSnapshot<Config.SecuritySection> security,
-	UserRenderer userRenderer
+	UserRenderer userRenderer,
+	EmojiService emojiSvc
 ) : ControllerBase
 {
 	private static readonly AsyncKeyedLocker<string> KeyedLocker = new(o =>
@@ -492,11 +493,13 @@ public class StatusController(
 		Note note;
 		if (request.Preview)
 		{
+			var parsedText = MfmParser.Parse(request.Text!);
 			note = new Note
 			{
-				Id   = "",
+				Id   = "iceshrimp.net:fakeid",
 				User = user,
-				Text = request.Text
+				Text = request.Text,
+				Emojis = (await emojiSvc.ResolveEmojiAsync(parsedText)).Select(p => p.Id).ToList()
 			};
 		}
 		else
@@ -518,7 +521,10 @@ public class StatusController(
 		if (idempotencyKey != null)
 			await cache.SetAsync($"idempotency:{user.Id}:{idempotencyKey}", note.Id, TimeSpan.FromHours(24));
 
-		return await noteRenderer.RenderAsync(note, user);
+		if (request.Preview)
+			return await noteRenderer.RenderPreviewAsync(note, user);
+		else
+			return await noteRenderer.RenderAsync(note, user);
 	}
 
 	[HttpPut("{id}")]
