@@ -429,6 +429,10 @@ public class ActivityHandlerService(
 
 		var finalTarget = dbBite.TargetUser ?? dbBite.TargetNote?.User ?? dbBite.TargetBite?.User;
 
+		if ((finalTarget?.IsLocked ?? false)
+		    && !await db.Followings.AnyAsync(p => p.Followee == finalTarget && p.Follower == resolvedActor))
+			throw GracefulException.Forbidden("You are not allowed to bite this user");
+
 		if (await db.Blockings.AnyAsync(p => p.Blockee == resolvedActor && p.Blocker == finalTarget))
 			throw GracefulException.Forbidden("You are not allowed to interact with this user");
 
