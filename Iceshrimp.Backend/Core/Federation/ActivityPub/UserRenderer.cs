@@ -103,11 +103,12 @@ public class UserRenderer(
 		{
 			CanBite = new ASInteractionSubPolicy
 			{
-				AutomaticApproval = user.IsBitesDisabled
-					? [new ASObjectBase(id)]
-					: user.IsLocked
-						? [new ASObjectBase($"{id}/followers")]
-						: [new ASObjectBase($"{Constants.ActivityStreamsNs}#Public")]
+				AutomaticApproval = user.BiteControl switch
+				{
+					User.BiteControls.Disabled  => [new ASObjectBase(id)],
+					User.BiteControls.Followers => [new ASObjectBase($"{id}/followers")],
+					_                           => [new ASObjectBase($"{Constants.ActivityStreamsNs}#Public")]
+				}
 			}
 		};
 
