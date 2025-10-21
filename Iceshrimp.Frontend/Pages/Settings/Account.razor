@@ -68,6 +68,14 @@
                     @Loc["Mark all posts as sensitive"]
                     <InputCheckbox @bind-Value="SettingsForm.AlwaysMarkSensitive"/>
                 </label>
+                <label>
+                    @Loc["Allow bites from"]
+                    <InputSelect @bind-Value="SettingsForm.BiteControl">
+                        <option value="@BiteControls.Public">@Loc["Everybody"]</option>
+                        <option value="@BiteControls.Followers">@Loc["Followers"]</option>
+                        <option value="@BiteControls.Disabled">@Loc["Nobody"]</option>
+                    </InputSelect>
+                </label>
                 <StateButton ExtraClasses="button" @ref="@SaveButton" OnClick="Submit">
                     <Initial>@Loc["Save changes"]</Initial>
                     <Success>@Loc["Saved"]</Success>
