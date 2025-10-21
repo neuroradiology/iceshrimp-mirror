@@ -14,4 +14,12 @@ public class UserSettingsRequest
 	public bool           AutoAcceptFollowed      { get; set; }
 	public bool           AlwaysMarkSensitive     { get; set; }
 	public bool           ManuallyAcceptFollows   { get; set; }
+	public BiteControls   BiteControl             { get; set; }
+}
+
+public enum BiteControls
+{
+	Public    = 0,
+	Followers = 1,
+	Disabled  = 2
 }

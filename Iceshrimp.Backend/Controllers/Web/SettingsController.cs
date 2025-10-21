@@ -49,7 +49,8 @@ public class SettingsController(
 			DefaultNoteVisibility   = (NoteVisibility)settings.DefaultNoteVisibility,
 			DefaultRenoteVisibility = (NoteVisibility)settings.DefaultNoteVisibility,
 			TwoFactorEnrolled       = settings.TwoFactorEnabled,
-			ManuallyAcceptFollows   = user.IsLocked
+			ManuallyAcceptFollows   = user.IsLocked,
+			BiteControl             = (BiteControls)user.BiteControl
 		};
 	}
 
@@ -70,10 +71,15 @@ public class SettingsController(
 		settings.DefaultNoteVisibility   = (Note.NoteVisibility)newSettings.DefaultNoteVisibility;
 		settings.DefaultRenoteVisibility = (Note.NoteVisibility)newSettings.DefaultRenoteVisibility;
 
+		if (newSettings is { PrivateMode: true, BiteControl: BiteControls.Public })
+			newSettings.BiteControl = BiteControls.Followers;
+
 		var user = HttpContext.GetUserOrFail();
 		await db.Users.Where(p => p.Id == user.Id)
 		        .ExecuteUpdateAsync(p => p.SetProperty(u => u.IsLocked,
 		                                               newSettings.ManuallyAcceptFollows || newSettings.PrivateMode));
+
+		user.BiteControl = (User.BiteControls)newSettings.BiteControl;
 
 		await db.SaveChangesAsync();
 	}
