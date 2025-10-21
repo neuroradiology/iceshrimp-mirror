@@ -133,6 +133,7 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options)
 		dataSourceBuilder.MapEnum<Filter.FilterContext>();
 		dataSourceBuilder.MapEnum<Filter.FilterAction>();
 		dataSourceBuilder.MapEnum<InteractionStamp.InteractionStampType>();
+		dataSourceBuilder.MapEnum<User.BiteControls>();
 
 		dataSourceBuilder.EnableDynamicJson();
 
@@ -160,6 +161,7 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options)
 			options.MapEnum<Filter.FilterContext>("filter_context_enum");
 			options.MapEnum<Filter.FilterAction>("filter_action_enum");
 			options.MapEnum<InteractionStamp.InteractionStampType>("interaction_stamp_type");
+			options.MapEnum<User.BiteControls>("bite_controls_enum");
 		});
 
 		optionsBuilder.UseProjectables(options => { options.CompatibilityMode(CompatibilityMode.Full); });
@@ -184,6 +186,7 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options)
 			.HasPostgresEnum<Filter.FilterContext>()
 			.HasPostgresEnum<Filter.FilterAction>()
 			.HasPostgresEnum<InteractionStamp.InteractionStampType>()
+			.HasPostgresEnum<User.BiteControls>()
 			.HasPostgresExtension("pg_trgm");
 
 		modelBuilder

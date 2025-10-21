@@ -6,6 +6,7 @@ using Iceshrimp.Backend.Core.Helpers;
 using Iceshrimp.Shared.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using NpgsqlTypes;
 
 namespace Iceshrimp.Backend.Core.Database.Tables;
 
@@ -153,6 +154,9 @@ public class User : IIdentifiable
 	[Column("emojis", TypeName = "character varying(128)[]")]
 	public List<string> Emojis { get; set; } = [];
 
+	[Column("biteControl")]
+	public BiteControls BiteControl { get; set; }
+
 	/// <summary>
 	///     The host of the User. It will be null if the origin of the user is local.
 	/// </summary>
@@ -259,6 +263,14 @@ public class User : IIdentifiable
 	public string? BannerBlurhash { get; set; }
 
 	[Column("splitDomainResolved")] public bool SplitDomainResolved { get; set; }
+
+	[PgName("bite_controls_enum")]
+	public enum BiteControls
+	{
+		[PgName("public")]    Public    = 0,
+		[PgName("followers")] Followers = 1,
+		[PgName("disabled")]  Disabled  = 2
+	}
 
 	[InverseProperty(nameof(Report.Assignee))]
 	public virtual ICollection<Report> AbuseUserReportAssignees { get; set; } = new List<Report>();

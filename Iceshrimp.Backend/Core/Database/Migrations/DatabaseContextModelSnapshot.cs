@@ -23,6 +23,7 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "antenna_src_enum", new[] { "home", "all", "users", "list", "group", "instances" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "bite_controls_enum", new[] { "public", "followers", "disabled" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "filter_action_enum", new[] { "warn", "hide" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "filter_context_enum", new[] { "home", "lists", "threads", "notifications", "accounts", "public" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "interaction_stamp_type", new[] { "quote" });
@@ -4148,6 +4149,10 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("bannerId")
                         .HasComment("The ID of banner DriveFile.");
+
+                    b.Property<User.BiteControls>("BiteControl")
+                        .HasColumnType("bite_controls_enum")
+                        .HasColumnName("biteControl");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
