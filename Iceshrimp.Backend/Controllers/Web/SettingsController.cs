@@ -49,8 +49,7 @@ public class SettingsController(
 			DefaultNoteVisibility   = (NoteVisibility)settings.DefaultNoteVisibility,
 			DefaultRenoteVisibility = (NoteVisibility)settings.DefaultNoteVisibility,
 			TwoFactorEnrolled       = settings.TwoFactorEnabled,
-			ManuallyAcceptFollows   = user.IsLocked,
-			DisableBites            = user.IsBitesDisabled
+			ManuallyAcceptFollows   = user.IsLocked
 		};
 	}
 
@@ -75,8 +74,6 @@ public class SettingsController(
 		await db.Users.Where(p => p.Id == user.Id)
 		        .ExecuteUpdateAsync(p => p.SetProperty(u => u.IsLocked,
 		                                               newSettings.ManuallyAcceptFollows || newSettings.PrivateMode));
-
-		user.IsBitesDisabled = newSettings.DisableBites;
 
 		await db.SaveChangesAsync();
 	}
