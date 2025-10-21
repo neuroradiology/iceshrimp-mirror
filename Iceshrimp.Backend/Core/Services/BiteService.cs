@@ -3,6 +3,8 @@ using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Helpers;
+using Iceshrimp.Backend.Core.Middleware;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Iceshrimp.Backend.Core.Services;
@@ -25,6 +27,9 @@ public class BiteService(
 			TargetBite = target
 		};
 		bite.Uri = bite.GetPublicUri(config.Value);
+
+		if (target.User.IsLocked && !await db.Followings.AnyAsync(p => p.Followee == target.User && p.Follower == user))
+			throw GracefulException.BadRequest("You cannot bite this user");
 
 		await db.Bites.AddAsync(bite);
 		await db.SaveChangesAsync();
@@ -50,6 +55,9 @@ public class BiteService(
 		};
 		bite.Uri = bite.GetPublicUri(config.Value);
 
+		if (target.User.IsLocked && !await db.Followings.AnyAsync(p => p.Followee == target.User && p.Follower == user))
+			throw GracefulException.BadRequest("You cannot bite this user");
+
 		await db.Bites.AddAsync(bite);
 		await db.SaveChangesAsync();
 
@@ -73,6 +81,9 @@ public class BiteService(
 			TargetUser = target
 		};
 		bite.Uri = bite.GetPublicUri(config.Value);
+
+		if (target.IsLocked && !await db.Followings.AnyAsync(p => p.Followee == target && p.Follower == user))
+			throw GracefulException.BadRequest("You cannot bite this user");
 
 		await db.Bites.AddAsync(bite);
 		await db.SaveChangesAsync();
