@@ -139,6 +139,12 @@ public class User : IIdentifiable
 	public bool IsCat { get; set; }
 
 	/// <summary>
+	/// Whether the User has bites disabled.
+	/// </summary>
+	[Column("isBitesDisabled")]
+	public bool IsBitesDisabled { get; set; }
+
+	/// <summary>
 	///     Whether the User is the admin.
 	/// </summary>
 	[Column("isAdmin")]
@@ -671,6 +677,9 @@ public class User : IIdentifiable
 			entity.Property(e => e.IsCat)
 			      .HasDefaultValue(false)
 			      .HasComment("Whether the User is a cat.");
+			entity.Property(e => e.IsBitesDisabled)
+			      .HasDefaultValue(false)
+			      .HasComment("Whether the User has bites disabled.");
 			entity.Property(e => e.IsDeleted)
 			      .HasDefaultValue(false)
 			      .HasComment("Whether the User is deleted.");
