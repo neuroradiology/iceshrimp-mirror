@@ -139,6 +139,10 @@ public class ASActor : ASObjectWithId
 	[JC(typeof(LocalizedValueObjectConverter))]
 	public LDLocalizedString? Pronouns { get; set; }
 
+	[J($"{Constants.GoToSocialNs}#interactionPolicy")]
+	[JC(typeof(ASInteractionPolicyConverter))]
+	public ASInteractionPolicy? InteractionPolicy { get; set; }
+
 	[JI]
 	public string? WebfingerAddress
 	{

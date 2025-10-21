@@ -6,6 +6,10 @@ namespace Iceshrimp.Backend.Core.Federation.ActivityStreams.Types;
 
 public class ASInteractionPolicy
 {
+	[J($"{Constants.IceshrimpNs}#canBite")]
+	[JC(typeof(ASInteractionSubPolicyConverter))]
+	public ASInteractionSubPolicy? CanBite { get; set; }
+
 	[J($"{Constants.GoToSocialNs}#canQuote")]
 	[JC(typeof(ASInteractionSubPolicyConverter))]
 	public ASInteractionSubPolicy? CanQuote { get; set; }

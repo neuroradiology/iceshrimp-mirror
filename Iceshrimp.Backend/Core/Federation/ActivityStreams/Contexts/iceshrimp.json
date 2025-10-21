@@ -7,6 +7,7 @@
       "misskey": "https://misskey-hub.net/ns#",
       "vcard": "http://www.w3.org/2006/vcard/ns#",
       "gts": "https://gotosocial.org/ns#",
+      "iceshrimp": "https://iceshrimp.net/ns#",
 
       "movedTo": {
         "@id": "as:movedTo",
@@ -56,6 +57,10 @@
       "QuoteAuthorization": "https://w3id.org/fep/044f#QuoteAuthorization",
       "interactionPolicy": {
         "@id": "gts:interactionPolicy",
+        "@type": "@id"
+      },
+      "canBite": {
+        "@id": "iceshrimp:canBite",
         "@type": "@id"
       },
       "canQuote": {

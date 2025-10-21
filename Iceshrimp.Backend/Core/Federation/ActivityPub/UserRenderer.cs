@@ -99,6 +99,18 @@ public class UserRenderer(
 
 		var pronouns = profile?.Pronouns != null ? new LDLocalizedString { Values = profile.Pronouns! } : null;
 
+		var interactionPolicy = new ASInteractionPolicy
+		{
+			CanBite = new ASInteractionSubPolicy
+			{
+				AutomaticApproval = user.IsBitesDisabled
+					? [new ASObjectBase(id)]
+					: user.IsLocked
+						? [new ASObjectBase($"{id}/followers")]
+						: [new ASObjectBase($"{Constants.ActivityStreamsNs}#Public")]
+			}
+		};
+
 		return new ASActor
 		{
 			Id               = id,
@@ -146,9 +158,10 @@ public class UserRenderer(
 				Owner     = new ASObjectBase(id),
 				PublicKey = keypair.PublicKey
 			},
-			Tags        = tags,
-			Attachments = attachments,
-			Pronouns    = pronouns
+			Tags              = tags,
+			Attachments       = attachments,
+			Pronouns          = pronouns,
+			InteractionPolicy = interactionPolicy
 		};
 	}
 
