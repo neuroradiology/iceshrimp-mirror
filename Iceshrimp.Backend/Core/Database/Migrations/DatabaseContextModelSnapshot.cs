@@ -4217,13 +4217,6 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                         .HasColumnName("isAdmin")
                         .HasComment("Whether the User is the admin.");
 
-                    b.Property<bool>("IsBitesDisabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("isBitesDisabled")
-                        .HasComment("Whether the User has bites disabled.");
-
                     b.Property<bool>("IsBot")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
