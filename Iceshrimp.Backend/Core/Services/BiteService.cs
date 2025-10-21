@@ -28,7 +28,9 @@ public class BiteService(
 		};
 		bite.Uri = bite.GetPublicUri(config.Value);
 
-		if (target.User.IsLocked && !await db.Followings.AnyAsync(p => p.Followee == target.User && p.Follower == user))
+		if (target.User.IsBitesDisabled
+		    || (target.User.IsLocked
+		        && !await db.Followings.AnyAsync(p => p.Followee == target.User && p.Follower == user)))
 			throw GracefulException.BadRequest("You cannot bite this user");
 
 		await db.Bites.AddAsync(bite);
@@ -55,7 +57,9 @@ public class BiteService(
 		};
 		bite.Uri = bite.GetPublicUri(config.Value);
 
-		if (target.User.IsLocked && !await db.Followings.AnyAsync(p => p.Followee == target.User && p.Follower == user))
+		if (target.User.IsBitesDisabled
+		    || (target.User.IsLocked
+		        && !await db.Followings.AnyAsync(p => p.Followee == target.User && p.Follower == user)))
 			throw GracefulException.BadRequest("You cannot bite this user");
 
 		await db.Bites.AddAsync(bite);
@@ -82,7 +86,8 @@ public class BiteService(
 		};
 		bite.Uri = bite.GetPublicUri(config.Value);
 
-		if (target.IsLocked && !await db.Followings.AnyAsync(p => p.Followee == target && p.Follower == user))
+		if (target.IsBitesDisabled
+		    || (target.IsLocked && !await db.Followings.AnyAsync(p => p.Followee == target && p.Follower == user)))
 			throw GracefulException.BadRequest("You cannot bite this user");
 
 		await db.Bites.AddAsync(bite);
