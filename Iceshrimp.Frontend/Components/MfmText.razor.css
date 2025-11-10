@@ -35,44 +35,32 @@
 }
 
 ::deep {
-    .emoji {
-        display: inline;
+    img.emoji {
+        height: 2em;
+        vertical-align: middle;
+        transition-duration: 250ms;
+    }
+}
+
+::deep {
+    img.emoji:hover {
+        transform: scale(1.5);
+        transition-duration: 250ms;
         position: relative;
-        top: 0;
-
-        > img {
-            height: 2em;
-            vertical-align: middle;
-            transition-duration: 250ms;
-        }
+        z-index: +1;
     }
 }
 
 ::deep {
-    .emoji {
-        > img:hover {
-            transform: scale(1.5);
-            transition-duration: 250ms;
-            position: relative;
-            z-index: +1;
-        }
+    img.emoji.simple {
+        height: 1.25em;
+        vertical-align: -0.25em;
     }
 }
 
 ::deep {
-    .emoji.simple {
-        > img {
-            height: 1.25em;
-            vertical-align: -0.25em;
-        }
-    }
-}
-
-::deep {
-    .emoji.simple {
-        > img:hover {
-            transform: none;
-        }
+    img.emoji.simple:hover {
+        transform: none;
     }
 }
 

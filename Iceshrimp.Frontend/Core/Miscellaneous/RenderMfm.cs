@@ -163,7 +163,6 @@ public static partial class MfmRenderer
 	)
 	{
 		var el = CreateElement("span");
-		el.ClassName = simple ? "emoji simple" : "emoji";
 
 		var emoji = emojiList.Find(p => p.Name == node.Name);
 		if (emoji is null)
@@ -173,6 +172,7 @@ public static partial class MfmRenderer
 		else
 		{
 			var image = CreateElement("img");
+			image.ClassName = simple ? "emoji simple" : "emoji";
 			image.SetAttribute("src", emoji.PublicUrl);
 			image.SetAttribute("alt", node.Name);
 			image.SetAttribute("title", $":{emoji.Name}:");
