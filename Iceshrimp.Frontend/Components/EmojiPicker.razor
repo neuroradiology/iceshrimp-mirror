@@ -26,6 +26,10 @@
             </div>
         }
         <div class="header">@Loc["Custom"]</div>
+        @if (!CustomList.Any(p => p.Name.ToLower().Contains(EmojiFilter) || p.Tags.Any(a => a.ToLower().Contains(EmojiFilter))))
+        {
+            <i>@Loc["No emojis found"]</i>
+        }
         @foreach (var category in CustomCategories)
         {
             <details open>
@@ -44,6 +48,10 @@
             Unicode
             <Dropdown TBind="string" Elements="@CreateSkinToneDropdown()" @bind-Value="SkinTone"/>
         </div>
+        @if (!EmojiList.Emojis.Any(p => p.Slug.Contains(EmojiFilter)))
+        {
+            <i>@Loc["No emojis found"]</i>
+        }
         @foreach (var category in UnicodeCategories)
         {
             <details open>
