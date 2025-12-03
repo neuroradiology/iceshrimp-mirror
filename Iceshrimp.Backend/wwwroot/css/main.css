@@ -81,6 +81,14 @@ textarea, select {
     background-color: inherit;
 }
 
+.checkbox {
+    display: block;
+
+    input[type="checkbox"] {
+        display: inline;
+    }
+}
+
 /* Anything that has been anchored to should have extra scroll margin */
 :target {
     scroll-margin-block: 5ex;
