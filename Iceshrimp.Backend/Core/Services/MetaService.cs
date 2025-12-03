@@ -82,6 +82,12 @@ public static class MetaEntity
 	public static readonly NullableStringMeta ThemeColor          = new("theme_color");
 	public static readonly NullableStringMeta IconFileId          = new("icon_file_id");
 	public static readonly NullableStringMeta BannerFileId        = new("banner_file_id");
+	public static readonly NullableBoolMeta   EnableEmail         = new("enable_email");
+	public static readonly NullableStringMeta EmailAddress        = new("email_address");
+	public static readonly NullableStringMeta SmtpHost            = new("smtp_host");
+	public static readonly NullableIntMeta    SmtpPort            = new("smtp_port");
+	public static readonly NullableStringMeta SmtpUser            = new("smtp_user");
+	public static readonly NullableStringMeta SmtpPass            = new("smtp_pass");
 }
 
 public class Meta<T>(
@@ -111,6 +117,11 @@ public class IntMeta(string key) : NonNullableMeta<int>(key, int.Parse, val => v
 
 public class NullableIntMeta(string key)
 	: Meta<int?>(key, val => int.TryParse(val, out var result) ? result : null, val => val?.ToString());
+
+public class BoolMeta(string key) : NonNullableMeta<bool>(key, bool.Parse, val => val.ToString());
+
+public class NullableBoolMeta(string key)
+	: Meta<bool?>(key, val => bool.TryParse(val, out var result) ? result : null, val => val?.ToString());
 
 public class NonNullableMeta<T>(string key, Func<string, T> getConverter, Func<T, string> setConverter)
 	: Meta<T>(key, val => getConverter(val ?? throw new Exception($"Fetched meta value {key} was null")),
