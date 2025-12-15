@@ -50,6 +50,7 @@ public class SettingsController(
 			AutoAcceptFollowed      = settings.AutoAcceptFollowed,
 			DefaultNoteVisibility   = (NoteVisibility)settings.DefaultNoteVisibility,
 			DefaultRenoteVisibility = (NoteVisibility)settings.DefaultNoteVisibility,
+			Email                   = settings.Email,
 			TwoFactorEnrolled       = settings.TwoFactorEnabled,
 			ManuallyAcceptFollows   = user.IsLocked,
 			HideRepliesNotFollowing = settings.HideRepliesNotFollowing

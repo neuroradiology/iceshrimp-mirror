@@ -2,7 +2,8 @@ namespace Iceshrimp.Shared.Schemas.Web;
 
 public class UserSettingsResponse : UserSettingsRequest
 {
-	public bool           TwoFactorEnrolled       { get; set; }
+	public string? Email             { get; set; }
+	public bool    TwoFactorEnrolled { get; set; }
 }
 
 public class UserSettingsRequest
