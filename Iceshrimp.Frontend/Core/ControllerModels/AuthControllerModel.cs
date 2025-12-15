@@ -14,6 +14,9 @@ internal class AuthControllerModel(ApiClient api)
 	public Task<AuthResponse> RegisterAsync(RegistrationRequest request) =>
 		api.CallAsync<AuthResponse>(HttpMethod.Post, "/auth/register", data: request);
 
+	public Task ChangeEmailAsync(ChangeEmailRequest request) =>
+		api.CallAsync(HttpMethod.Post, "/auth/change-email", data: request);
+
 	public Task<AuthResponse> ChangePasswordAsync(ChangePasswordRequest request) =>
 		api.CallAsync<AuthResponse>(HttpMethod.Post, "/auth/change-password", data: request);
 
