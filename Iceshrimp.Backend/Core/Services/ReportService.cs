@@ -1,14 +1,19 @@
+using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Helpers;
+using Iceshrimp.Backend.Core.Middleware;
+using Microsoft.Extensions.Options;
 
 namespace Iceshrimp.Backend.Core.Services;
 
 public class ReportService(
+	IOptionsSnapshot<Config.InstanceSection> instance,
 	ActivityPub.ActivityDeliverService deliverSvc,
 	ActivityPub.ActivityRenderer activityRenderer,
 	SystemUserService sysUserSvc,
+	EmailService emailSvc,
 	NotificationService notificationSvc,
 	DatabaseContext db
 ) : IScopedService
@@ -53,7 +58,11 @@ public class ReportService(
 		await db.SaveChangesAsync();
 		await db.ReloadEntityRecursivelyAsync(report);
 
+		var emailContent =
+			$"A new report has been created by @{reporter.Acct}. To view the details [click here](https://{instance.Value.WebDomain}/mod/reports/{report.Id}).";
+
 		await notificationSvc.GenerateReportNotificationsAsync(report);
+		await emailSvc.SendModMailAsync("New report created", emailContent);
 		return report;
 	}
 }
