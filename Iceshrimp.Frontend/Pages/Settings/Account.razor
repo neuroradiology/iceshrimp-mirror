@@ -274,7 +274,7 @@
             PasswordForm.NewPassword = "";
             ConfirmPassword          = "";
 
-            await Global.NoticeDialog?.Display(Loc["Password changed successfully"], NoticeDialog.NoticeType.Error)!;
+            await Global.NoticeDialog?.Display(Loc["Password changed successfully"])!;
         }
         catch (ApiException e)
         {
