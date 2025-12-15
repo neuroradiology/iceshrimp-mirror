@@ -1,17 +1,19 @@
+using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Helpers.LibMfm.Conversion;
 using Iceshrimp.Backend.Core.Middleware;
 using MailKit.Net.Smtp;
+using Microsoft.EntityFrameworkCore;
 using MimeKit;
 
 namespace Iceshrimp.Backend.Core.Services;
 
-public class EmailService(MetaService metaSvc, MfmConverter mfm) : IScopedService
+public class EmailService(DatabaseContext db, MetaService metaSvc, MfmConverter mfm) : IScopedService
 {
     public Task SendEmailAsync(string to, string subject, string content) =>
-        SendEmailAsync([to], [], subject, content);
+        SendEmailAsync([to], subject, content);
 
-    public async Task SendEmailAsync(string[] to, string[] cc, string subject, string content)
+    public async Task SendEmailAsync(List<string> to, string subject, string content)
     {
         var enabled = await metaSvc.GetAsync(MetaEntity.EnableEmail);
 
@@ -34,9 +36,6 @@ public class EmailService(MetaService metaSvc, MfmConverter mfm) : IScopedServic
         foreach (var address in to)
             message.To.Add(new MailboxAddress(address, address));
 
-        foreach (var address in cc)
-            message.Cc.Add(new MailboxAddress(address, address));
-
         // TODO: Add /_content/Iceshrimp.Assets.Branding/mail-wordmark.png image above MFM contents
         var builder = new BodyBuilder {
             TextBody = content,
@@ -51,5 +50,35 @@ public class EmailService(MetaService metaSvc, MfmConverter mfm) : IScopedServic
         await client.AuthenticateAsync(user, password);
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
+    }
+
+    /// <summary>
+    /// Sends an email to all admins/moderators who have a verified email address
+    /// </summary>
+    /// <param name="subject">Subject of the email with [Mod Mail] automatically prepended</param>
+    /// <param name="content">Contents of the email as MFM</param>
+    /// <returns>Whether the email was sent successfully</returns>
+    public async Task<bool> SendModMailAsync(string subject, string content)
+    {
+        var emails = await db.Users
+                             .Include(p => p.UserSettings)
+                             .Where(p => p.IsLocalUser
+                                         && (p.IsAdmin || p.IsModerator)
+                                         && p.UserSettings != null
+                                         && p.UserSettings.Email != null
+                                         && p.UserSettings.EmailVerified)
+                             .Select(p => p.UserSettings!.Email)
+                             .ToListAsync();
+
+        try
+        {
+            await SendEmailAsync(emails.NotNull().ToList(), $"[Mod Mail] {subject}", content);
+        }
+        catch (GracefulException)
+        {
+            return false;
+        }
+
+        return true;
     }
 }
