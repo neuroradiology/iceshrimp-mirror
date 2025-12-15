@@ -11,6 +11,11 @@ public class RegistrationRequest : AuthRequest
 	public string? Invite { get; set; }
 }
 
+public class ChangeEmailRequest
+{
+	public required string NewEmail { get; set; }
+}
+
 public class ChangePasswordRequest
 {
 	public required string OldPassword { get; set; }

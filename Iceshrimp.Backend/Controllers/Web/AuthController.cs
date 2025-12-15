@@ -1,8 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Mime;
+using System.Text.RegularExpressions;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Controllers.Web.Renderers;
+using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Helpers;
@@ -13,6 +15,7 @@ using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Iceshrimp.Backend.Controllers.Web;
 
@@ -22,8 +25,18 @@ namespace Iceshrimp.Backend.Controllers.Web;
 [Produces(MediaTypeNames.Application.Json)]
 [Route("/api/iceshrimp/auth")]
 [EnableCors("iceshrimp-trusted")]
-public class AuthController(DatabaseContext db, UserService userSvc, UserRenderer userRenderer) : ControllerBase
+public class AuthController(
+	DatabaseContext db,
+	IOptionsSnapshot<Config.InstanceSection> instance,
+	EmailService emailSvc,
+	UserService userSvc,
+	UserRenderer userRenderer
+) : ControllerBase
 {
+	private static readonly Regex EmailRegex =
+		new(@"^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)*$",
+		    RegexOptions.IgnoreCase);
+
 	[HttpGet]
 	[Authenticate(AllowInactive = true)]
 	[ProducesResults(HttpStatusCode.OK)]
@@ -126,6 +139,58 @@ public class AuthController(DatabaseContext db, UserService userSvc, UserRendere
 		var session = HttpContext.GetSessionOrFail();
 		db.Remove(session);
 		await db.SaveChangesAsync();
+	}
+
+	[HttpPost("change-email")]
+	[Authenticate]
+	[Authorize]
+	[EnableRateLimiting("auth")]
+	[ProducesResults(HttpStatusCode.OK)]
+	[ProducesErrors(HttpStatusCode.BadRequest)]
+	public async Task ChangeEmail([FromBody] ChangeEmailRequest request)
+	{
+		var user     = HttpContext.GetUserOrFail();
+		var settings = await db.UserSettings.FirstOrDefaultAsync(p => p.User == user);
+
+		if (!EmailRegex.IsMatch(request.NewEmail))
+			throw GracefulException.BadRequest("Invalid email address");
+
+		if (settings?.Email == request.NewEmail.Trim())
+			throw GracefulException.BadRequest("You are already using this email address");
+
+		var token = new EmailToken
+		{
+			UserId    = user.Id,
+			Token     = IdHelpers.GenerateSnowflakeId(),
+			NewEmail  = request.NewEmail.Trim(),
+			ExpiresAt = DateTime.UtcNow.AddHours(1)
+		};
+
+		await db.EmailTokens.Upsert(token).On(p => p.UserId).RunAsync();
+
+		if (settings?.Email == null)
+		{
+			var content = $"""
+			               Hello {user.Username}
+
+			               To verify your email address [click here](https://{instance.Value.WebDomain}/verify-email?token={token.Token}).
+			               """;
+
+			await emailSvc.SendEmailAsync(request.NewEmail.Trim(), "Verify email", content);
+		}
+		else
+		{
+			var content = $"""
+			               Hello {user.Username}
+
+			               You have requested to update your email address to {request.NewEmail}.
+			               To update your email address [click here](https://{instance.Value.WebDomain}/verify-email?token={token.Token}).
+
+			               If this wasn't you please change your password.
+			               """;
+
+			await emailSvc.SendEmailAsync(settings.Email, "Update account email", content);
+		}
 	}
 
 	[HttpPost("change-password")]
