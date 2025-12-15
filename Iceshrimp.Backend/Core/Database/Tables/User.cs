@@ -471,6 +471,9 @@ public class User : IIdentifiable
 	[InverseProperty(nameof(Tables.UserSettings.User))]
 	public virtual UserSettings? UserSettings { get; set; }
 
+	[InverseProperty(nameof(Tables.EmailToken.User))]
+	public virtual EmailToken? EmailToken { get; set; }
+
 	[InverseProperty(nameof(UserSecurityKey.User))]
 	public virtual ICollection<UserSecurityKey> UserSecurityKeys { get; set; } = new List<UserSecurityKey>();
 

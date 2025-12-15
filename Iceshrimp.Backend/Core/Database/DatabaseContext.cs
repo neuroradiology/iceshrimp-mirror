@@ -30,6 +30,7 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options)
 	public virtual DbSet<ClipNote>             ClipNotes             { get; init; } = null!;
 	public virtual DbSet<DriveFile>            DriveFiles            { get; init; } = null!;
 	public virtual DbSet<DriveFolder>          DriveFolders          { get; init; } = null!;
+	public virtual DbSet<EmailToken>           EmailTokens           { get; init; } = null!;
 	public virtual DbSet<Emoji>                Emojis                { get; init; } = null!;
 	public virtual DbSet<FollowRequest>        FollowRequests        { get; init; } = null!;
 	public virtual DbSet<Following>            Followings            { get; init; } = null!;

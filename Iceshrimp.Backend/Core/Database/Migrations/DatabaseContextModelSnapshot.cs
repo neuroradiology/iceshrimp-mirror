@@ -927,6 +927,35 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.ToTable("drive_folder");
                 });
 
+            modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.EmailToken", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("userId");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expiresAt");
+
+                    b.Property<string>("NewEmail")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("newEmail");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("token");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("Token");
+
+                    b.ToTable("email_token");
+                });
+
             modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.Emoji", b =>
                 {
                     b.Property<string>("Id")
@@ -5325,6 +5354,17 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.EmailToken", b =>
+                {
+                    b.HasOne("Iceshrimp.Backend.Core.Database.Tables.User", "User")
+                        .WithOne("EmailToken")
+                        .HasForeignKey("Iceshrimp.Backend.Core.Database.Tables.EmailToken", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.Filter", b =>
                 {
                     b.HasOne("Iceshrimp.Backend.Core.Database.Tables.User", "User")
@@ -6319,6 +6359,8 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.Navigation("DriveFiles");
 
                     b.Navigation("DriveFolders");
+
+                    b.Navigation("EmailToken");
 
                     b.Navigation("Filters");
 
