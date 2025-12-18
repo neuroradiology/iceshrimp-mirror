@@ -74,6 +74,7 @@ public class TimelineController(DatabaseContext db, NoteRenderer noteRenderer, C
 		return await db.Notes
 		               .IncludeCommonProperties()
 		               .Where(p => p.Tags.Contains(hashtag.ToLowerInvariant()))
+		               .EnsureVisibleFor(user)
 		               .FilterByHashtagTimelineRequest(request)
 		               .FilterHidden(user, db)
 		               .FilterMutedThreads(user, db)
