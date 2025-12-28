@@ -30,11 +30,18 @@ public class FederationControlService(
 		// We want to check for fully qualified domains *and* subdomains of them
 		if (options.Value.FederationMode == Enums.FederationMode.AllowList)
 		{
-			return !await db.AllowedInstances.AnyAsync(p => finalHosts.Any(host => host == p.Host ||
-				                                                               host.EndsWith("." + p.Host)));
+			var isHostNotAllowed = !await db.AllowedInstances.AnyAsync(p => finalHosts.Any(host => host == p.Host ||
+				                                                           host.EndsWith("." + p.Host)));
+			if (isHostNotAllowed) return true;
+		}
+		else
+		{
+			var isHostBlocked = await db.BlockedInstances.AnyAsync(p => finalHosts.Any(host => host == p.Host ||
+				                                                       host.EndsWith("." + p.Host)));
+			if (isHostBlocked) return true;
 		}
 
-		return await db.BlockedInstances.AnyAsync(p => finalHosts.Any(host => host == p.Host ||
-		                                                                      host.EndsWith("." + p.Host)));
+		return db.Instances.Where(p => finalHosts.Any(e => e == p.Host))
+		         .Any(p => db.BlockedSoftwares.Any(i => i.Software == p.SoftwareName));
 	}
 }
