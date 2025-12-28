@@ -9,7 +9,7 @@
 @using static Iceshrimp.Backend.Core.Configuration.Enums;
 @using Microsoft.AspNetCore.Components.Forms
 @inherits AdminComponentBase
-<AdminPageHeader Title="@($"{ModeString} instances")"/>
+<AdminPageHeader Title="@($"{ModeString} " + (IsSoftware ? "software" : "instances"))"/>
 <table>
     <thead>
     <th>Host</th>
@@ -21,7 +21,7 @@
     <th>Actions</th>
     </thead>
     <tbody>
-    @if (IsBlocklist)
+    @if (IsBlocklist && !IsSoftware)
     {
         @foreach (var instance in _blockedInstances)
         {
@@ -51,6 +51,31 @@
             </tr>
         }
     }
+    else if (IsBlocklist && IsSoftware)
+    {
+        @foreach (var software in _blockedSoftware)
+        {
+            <tr>
+                <td>@software.Software</td>
+                <td>
+                    <i>@(software.IsImported ? "Yes" : "No")</i>
+                </td>
+                <td>
+                    @if (software.Reason is not null)
+                    {
+                        @software.Reason
+                    }
+                    else
+                    {
+                        <i>No reason set</i>
+                    }
+                </td>
+                <td>
+                    <a class="fake-link" onclick="unblockSoftware('@software.Software', event.target)">Unblock</a>
+                </td>
+            </tr>
+        }
+    }
     else
     {
         @foreach (var instance in _allowedInstances)
@@ -74,10 +99,10 @@
     </tbody>
 </table>
 
-@if (_blockedInstances is [] && _allowedInstances is [])
+@if (_blockedInstances is [] && _blockedSoftware is [] && _allowedInstances is [])
 {
     <p>
-        <i>No instances listed.</i>
+        <i>No @(IsSoftware ? "software" : "instances") listed.</i>
     </p>
 }
 
@@ -109,12 +134,22 @@
     </form>
 </div>
 
-<h3>Add @ModeString.ToLowerInvariant() instance</h3>
-@if (IsBlocklist)
+<h3>Add @ModeString.ToLowerInvariant() @(IsSoftware ? "software" : "instance")</h3>
+@if (IsBlocklist && !IsSoftware)
 {
     <EditForm FormName="add-host" Model="Model" OnSubmit="@OnSubmit">
         <label for="host">Host</label>
         <InputText @bind-Value="@Model.Host" id="host" placeholder="example.org" required/>
+        <label for="reason">Reason</label>
+        <InputText @bind-Value="@Model.Reason" id="reason" placeholder="Bad vibes"/>
+        <button class="button" type="submit">Submit</button>
+    </EditForm>
+}
+else if (IsBlocklist && IsSoftware)
+{
+    <EditForm FormName="add-software" Model="Model" OnSubmit="@OnSubmit">
+        <label for="host">Software</label>
+        <InputText @bind-Value="@Model.Software" id="host" placeholder="example" required/>
         <label for="reason">Reason</label>
         <InputText @bind-Value="@Model.Reason" id="reason" placeholder="Bad vibes"/>
         <button class="button" type="submit">Submit</button>
@@ -130,10 +165,20 @@ else
 }
 
 <h3>Import/Export</h3>
-@if (IsBlocklist)
+@if (IsBlocklist && !IsSoftware)
 {
     <div class="inline-flex flex-grow">
-        <form onsubmit="importBlocklist(event)" class="inline-flex">
+        <form onsubmit="importInstanceBlocklist(event)" class="inline-flex">
+            <input type="file" id="blocklist-import-file"/>
+            <button class="button" type="submit">Import blocklist</button>
+        </form>
+        <button class="button" role="link" onclick="exportBlocklist()">Export blocklist</button>
+    </div>
+}
+else if (IsBlocklist && IsSoftware)
+{
+    <div class="inline-flex flex-grow">
+        <form onsubmit="importSoftwareBlocklist(event)" class="inline-flex">
             <input type="file" id="blocklist-import-file"/>
             <button class="button" type="submit">Import blocklist</button>
         </form>
@@ -151,20 +196,34 @@ else
     </div>
 }
 
+@if (IsBlocklist && !IsSoftware)
+{
+    <h3>Other</h3>
+    <button class="button" role="link" data-target="/admin/federation?software=true" onclick="navigate(event)">Software blocks</button>
+}
+else if (IsSoftware)
+{
+    <h3>Other</h3>
+    <button class="button" role="link" data-target="/admin/federation" onclick="navigate(event)">Instance blocks</button>
+}
+
 @code {
     [Inject] public required IOptionsSnapshot<Config.SecuritySection> Options { get; set; }
 
-    [SupplyParameterFromQuery(Name = "q")] public  string?         Query  { get; set; }
-    [SupplyParameterFromQuery]             public  int?            Offset { get; set; }
-    [SupplyParameterFromForm]              private FederationModel Model  { get; set; } = null!;
+    [SupplyParameterFromQuery(Name = "software")]             public  bool            IsSoftware { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] public  string?         Query      { get; set; }
+    [SupplyParameterFromQuery]             public  int?            Offset     { get; set; }
+    [SupplyParameterFromForm]              private FederationModel Model      { get; set; } = null!;
 
     private bool              IsBlocklist => Options.Value.FederationMode == FederationMode.BlockList;
     private string            ModeString  => IsBlocklist ? "Blocked" : "Allowed";
     private BlockedInstance[] _blockedInstances = [];
+    private BlockedSoftware[] _blockedSoftware = [];
     private AllowedInstance[] _allowedInstances = [];
 
     private class FederationModel
     {
+        public string? Software   { get; set; }
         public string? Host   { get; set; }
         public string? Reason { get; set; }
 
@@ -197,11 +256,12 @@ else
     private async Task OnSubmit()
     {
         Model.Canonicalize();
-        if (Model.Host == null)
-            throw GracefulException.BadRequest("Missing host field");
 
-        if (IsBlocklist)
+        if (IsBlocklist && !IsSoftware)
         {
+            if (Model.Host == null)
+                throw GracefulException.BadRequest("Missing host field");
+            
             if (await Database.BlockedInstances.FirstOrDefaultAsync(p => p.Host == Model.Host) is { } instance)
             {
                 instance.Reason     = Model.Reason;
@@ -219,8 +279,33 @@ else
                 Database.Add(newInstance);
             }
         }
+        else if (IsBlocklist && IsSoftware)
+        {
+            if (Model.Software == null)
+                throw GracefulException.BadRequest("Missing software field");
+            
+            if (await Database.BlockedSoftwares.FirstOrDefaultAsync(p => p.Software == Model.Software) is { } instance)
+            {
+                instance.Reason     = Model.Reason;
+                instance.IsImported = false;
+            }
+            else
+            {
+                var newSoftware = new BlockedSoftware
+                {
+                    Software       = Model.Software,
+                    Reason     = Model.Reason,
+                    IsImported = false
+                };
+
+                Database.Add(newSoftware);
+            }
+        }
         else
         {
+            if (Model.Host == null)
+                throw GracefulException.BadRequest("Missing host field");
+            
             if (!await Database.AllowedInstances.AnyAsync(p => p.Host == Model.Host))
             {
                 var newInstance = new AllowedInstance { Host = Model.Host, IsImported = false };

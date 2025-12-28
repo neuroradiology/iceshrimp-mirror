@@ -26,6 +26,10 @@ async function unblockInstance(host, target) {
     await confirm(target, () => callApiMethod(`/api/iceshrimp/admin/instances/${host}/unblock`));
 }
 
+async function unblockSoftware(software, target) {
+    await confirm(target, () => callApiMethod(`/api/iceshrimp/admin/software/${software}/unblock`));
+}
+
 async function disallowInstance(host, target) {
     await confirm(target, () => callApiMethod(`/api/iceshrimp/admin/instances/${host}/disallow`));
 }
@@ -54,7 +58,7 @@ async function exportAllowlist() {
     await downloadFile(allows, "allowlist.json");
 }
 
-async function importBlocklist(ev) {
+async function importInstanceBlocklist(ev) {
     ev.preventDefault()
     let input = document.getElementById('blocklist-import-file');
     let file = input.files[0];
@@ -62,6 +66,17 @@ async function importBlocklist(ev) {
     let data = new FormData();
     data.append('file', input.files[0]);
     await callApiMethod("/api/iceshrimp/admin/instances/blocked/import", "POST", data);
+    window.location.reload();
+}
+
+async function importSoftwareBlocklist(ev) {
+    ev.preventDefault()
+    let input = document.getElementById('blocklist-import-file');
+    let file = input.files[0];
+    if (file == null) return;
+    let data = new FormData();
+    data.append('file', input.files[0]);
+    await callApiMethod("/api/iceshrimp/admin/software/blocked/import", "POST", data);
     window.location.reload();
 }
 

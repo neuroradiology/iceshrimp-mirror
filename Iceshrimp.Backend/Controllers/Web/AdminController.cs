@@ -214,6 +214,43 @@ public class AdminController(
 
 		return Accepted();
 	}
+	
+	[HttpPost("software/blocked/import")]
+	[ProducesResults(HttpStatusCode.Accepted)]
+	[ProducesErrors(HttpStatusCode.BadRequest)]
+	public async Task<AcceptedResult> ImportBlockedSoftware(IFormFile file)
+	{
+		if (security.Value.FederationMode == Enums.FederationMode.AllowList)
+			throw GracefulException.BadRequest("Federation mode is set to allowlist.");
+
+		var reader = new StreamReader(file.OpenReadStream());
+		var data   = await reader.ReadToEndAsync().ContinueWithResult(res => res.Trim());
+
+		BlockedSoftware[]? software = null;
+		if (data.StartsWith('[') && data.EndsWith(']'))
+		{
+			try
+			{
+				software = JsonSerializer.Deserialize<BlockedSoftware[]>(data, JsonSerialization.Options);
+				foreach (var instance in software ?? [])
+					instance.IsImported = true;
+			}
+			catch
+			{
+				// ignored
+			}
+		}
+
+		software ??= data.ReplaceLineEndings("\n")
+		              .Split('\n')
+		              .Where(p => !string.IsNullOrWhiteSpace(p))
+		              .Select(p => new BlockedSoftware { Software = p, IsImported = true })
+		              .ToArray();
+
+		await db.BlockedSoftwares.UpsertRange(software).On(p => p.Software).NoUpdate().RunAsync();
+
+		return Accepted();
+	}
 
 
 	[HttpPost("instances/{host}/allow")]
@@ -268,6 +305,35 @@ public class AdminController(
 		db.Add(obj);
 		await db.SaveChangesAsync();
 	}
+	
+	[HttpPost("software/{software}/block")]
+	[ProducesResults(HttpStatusCode.OK)]
+	[ProducesErrors(HttpStatusCode.BadRequest)]
+	public async Task BlockSoftware(string software, [FromQuery] bool? imported = null, [FromQuery] string? reason = null)
+	{
+		if (security.Value.FederationMode == Enums.FederationMode.AllowList)
+			throw GracefulException.BadRequest("Federation mode is set to allowlist.");
+
+		if (await db.BlockedSoftwares.FirstOrDefaultAsync(p => p.Software == software) is { } existing)
+		{
+			if (imported.HasValue)
+				existing.IsImported = imported.Value;
+			if (reason != null)
+				existing.Reason = reason;
+			await db.SaveChangesAsync();
+			return;
+		}
+
+		var obj = new BlockedSoftware
+		{
+			Software   = software,
+			IsImported = imported ?? false,
+			Reason     = reason
+		};
+
+		db.Add(obj);
+		await db.SaveChangesAsync();
+	}
 
 	[HttpPost("instances/{host}/disallow")]
 	[ProducesResults(HttpStatusCode.OK)]
@@ -295,6 +361,16 @@ public class AdminController(
 			throw GracefulException.BadRequest("Federation mode is set to allowlist.");
 
 		await db.BlockedInstances.Where(p => p.Host == host.ToPunycodeLower()).ExecuteDeleteAsync();
+	}
+
+	[HttpPost("software/{software}/unblock")]
+	[ProducesResults(HttpStatusCode.OK)]
+	public async Task UnblockSoftware(string software)
+	{
+		if (security.Value.FederationMode == Enums.FederationMode.AllowList)
+			throw GracefulException.BadRequest("Federation mode is set to allowlist.");
+
+		await db.BlockedSoftwares.Where(p => p.Software == software).ExecuteDeleteAsync();
 	}
 
 	[HttpPost("instances/{host}/force-state/{state}")]
