@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 
 #nullable disable
 
-namespace Iceshrimp.Backend.Migrations
+namespace Iceshrimp.Backend.Migrations.v2025._1beta6
 {
     /// <inheritdoc />
     [DbContext(typeof(DatabaseContext))]
