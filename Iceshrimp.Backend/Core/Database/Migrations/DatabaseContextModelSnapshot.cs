@@ -19,7 +19,7 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.9")
+                .HasAnnotation("ProductVersion", "10.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "antenna_src_enum", new[] { "home", "all", "users", "list", "group", "instances" });
@@ -195,7 +195,7 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("expression");
 
-                    b.Property<List<string>>("Instances")
+                    b.PrimitiveCollection<string>("Instances")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("jsonb")
@@ -389,6 +389,27 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.HasKey("Host");
 
                     b.ToTable("blocked_instance");
+                });
+
+            modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.BlockedSoftware", b =>
+                {
+                    b.Property<string>("Software")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("software");
+
+                    b.Property<bool>("IsImported")
+                        .HasColumnType("boolean")
+                        .HasColumnName("imported");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Software");
+
+                    b.ToTable("blocked_software");
                 });
 
             modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.Blocking", b =>
