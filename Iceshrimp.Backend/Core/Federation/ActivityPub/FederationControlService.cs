@@ -42,6 +42,6 @@ public class FederationControlService(
 		}
 
 		return db.Instances.Where(p => finalHosts.Any(e => e == p.Host))
-		         .Any(p => db.BlockedSoftwares.Any(i => i.Software == p.SoftwareName));
+		         .Any(p => db.BlockedSoftware.Any(i => i.Software == p.SoftwareName));
 	}
 }

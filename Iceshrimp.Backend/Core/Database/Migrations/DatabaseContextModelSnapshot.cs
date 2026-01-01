@@ -399,7 +399,9 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                         .HasColumnName("software");
 
                     b.Property<bool>("IsImported")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(false)
                         .HasColumnName("imported");
 
                     b.Property<string>("Reason")

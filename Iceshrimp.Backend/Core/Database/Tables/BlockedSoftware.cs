@@ -19,9 +19,9 @@ public class BlockedSoftware
 
     [Column("imported")] public bool IsImported { get; set; }
 	
-    private class EntityTypeConfiguration : IEntityTypeConfiguration<BlockedInstance>
+    private class EntityTypeConfiguration : IEntityTypeConfiguration<BlockedSoftware>
     {
-        public void Configure(EntityTypeBuilder<BlockedInstance> builder)
+        public void Configure(EntityTypeBuilder<BlockedSoftware> builder)
         {
             builder.Property(p => p.IsImported).HasDefaultValue(false);
         }

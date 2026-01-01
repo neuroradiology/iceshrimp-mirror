@@ -12,7 +12,14 @@
 <AdminPageHeader Title="@($"{ModeString} " + (IsSoftware ? "software" : "instances"))"/>
 <table>
     <thead>
-    <th>Host</th>
+    @if (!IsSoftware)
+    {
+        <th>Host</th>
+    }
+    else
+    {
+        <th>Software</th>
+    }
     <th>Imported</th>
     @if (IsBlocklist)
     {
@@ -118,7 +125,7 @@
         <button class="button" disabled>❮ Previous page</button>
     }
 
-    @if (_blockedInstances.Length == 50 || _allowedInstances.Length == 50)
+    @if (_blockedInstances.Length == 50 || _blockedSoftware.Length == 50 || _allowedInstances.Length == 50)
     {
         <button class="button" role="link" data-target="/admin/federation?offset=@((Offset ?? 0) + 50)" onclick="navigate(event)">
             Next page
@@ -229,9 +236,12 @@ else if (IsSoftware)
 
         public void Canonicalize()
         {
-            Host   = Host?.Trim().ToPunycodeLower();
-            Reason = Reason?.Trim();
+            Software = Software?.Trim();
+            Host     = Host?.Trim().ToPunycodeLower();
+            Reason   = Reason?.Trim();
 
+            if (Software?.Length == 0)
+                Software = null;
             if (Host?.Length == 0)
                 Host = null;
             if (Reason?.Length == 0)
@@ -247,8 +257,10 @@ else if (IsSoftware)
 
     protected override async Task OnGet()
     {
-        if (IsBlocklist)
+        if (IsBlocklist && !IsSoftware)
             _blockedInstances = await Database.BlockedInstances.Where(p => p.Host.ToLower().Contains((Query ?? "").ToLower())).OrderBy(p => p.Host).Skip(Offset ?? 0).Take(50).ToArrayAsync();
+        else if (IsBlocklist && IsSoftware)
+            _blockedSoftware = await Database.BlockedSoftware.Where(p => p.Software.ToLower().Contains((Query ?? "").ToLower())).OrderBy(p => p.Software).Skip(Offset ?? 0).Take(50).ToArrayAsync();
         else
             _allowedInstances = await Database.AllowedInstances.Where(p => p.Host.ToLower().Contains((Query ?? "").ToLower())).OrderBy(p => p.Host).Skip(Offset ?? 0).Take(50).ToArrayAsync();
     }
@@ -284,16 +296,16 @@ else if (IsSoftware)
             if (Model.Software == null)
                 throw GracefulException.BadRequest("Missing software field");
             
-            if (await Database.BlockedSoftwares.FirstOrDefaultAsync(p => p.Software == Model.Software) is { } instance)
+            if (await Database.BlockedSoftware.FirstOrDefaultAsync(p => p.Software == Model.Software) is { } software)
             {
-                instance.Reason     = Model.Reason;
-                instance.IsImported = false;
+                software.Reason     = Model.Reason;
+                software.IsImported = false;
             }
             else
             {
                 var newSoftware = new BlockedSoftware
                 {
-                    Software       = Model.Software,
+                    Software   = Model.Software,
                     Reason     = Model.Reason,
                     IsImported = false
                 };

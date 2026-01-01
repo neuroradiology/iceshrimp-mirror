@@ -247,7 +247,7 @@ public class AdminController(
 		              .Select(p => new BlockedSoftware { Software = p, IsImported = true })
 		              .ToArray();
 
-		await db.BlockedSoftwares.UpsertRange(software).On(p => p.Software).NoUpdate().RunAsync();
+		await db.BlockedSoftware.UpsertRange(software).On(p => p.Software).NoUpdate().RunAsync();
 
 		return Accepted();
 	}
@@ -314,7 +314,7 @@ public class AdminController(
 		if (security.Value.FederationMode == Enums.FederationMode.AllowList)
 			throw GracefulException.BadRequest("Federation mode is set to allowlist.");
 
-		if (await db.BlockedSoftwares.FirstOrDefaultAsync(p => p.Software == software) is { } existing)
+		if (await db.BlockedSoftware.FirstOrDefaultAsync(p => p.Software == software) is { } existing)
 		{
 			if (imported.HasValue)
 				existing.IsImported = imported.Value;
@@ -370,7 +370,7 @@ public class AdminController(
 		if (security.Value.FederationMode == Enums.FederationMode.AllowList)
 			throw GracefulException.BadRequest("Federation mode is set to allowlist.");
 
-		await db.BlockedSoftwares.Where(p => p.Software == software).ExecuteDeleteAsync();
+		await db.BlockedSoftware.Where(p => p.Software == software).ExecuteDeleteAsync();
 	}
 
 	[HttpPost("instances/{host}/force-state/{state}")]
