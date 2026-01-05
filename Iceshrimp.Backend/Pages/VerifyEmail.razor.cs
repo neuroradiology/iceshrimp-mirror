@@ -33,8 +33,7 @@ public partial class VerifyEmail : AsyncComponentBase
 
         token.User.UserSettings!.EmailVerified = true;
 
-        token.ExpiresAt = DateTime.UtcNow;
-
+        Database.Remove(token);
         await Database.SaveChangesAsync();
 
         Email = token.User.UserSettings!.Email!;
