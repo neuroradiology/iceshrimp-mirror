@@ -1,9 +1,10 @@
+using System.Net.Sockets;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Helpers.LibMfm.Conversion;
-using Iceshrimp.Backend.Core.Middleware;
 using MailKit.Net.Smtp;
+using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -13,16 +14,29 @@ namespace Iceshrimp.Backend.Core.Services;
 public class EmailService(
     DatabaseContext db,
     MetaService metaSvc,
+    ILogger<EmailService> logger,
     IOptionsSnapshot<Config.EmailSection> emailConfig,
     MfmConverter mfm
 ) : IScopedService
 {
-    public Task SendEmailAsync(string to, string subject, string content) =>
-        SendEmailAsync([to], subject, content);
-
-    public async Task SendEmailAsync(List<string> to, string subject, string content)
+    /// <summary>
+    /// Sends an email
+    /// </summary>
+    /// <param name="subject">Subject of the email</param>
+    /// <param name="content">Contents of the email as MFM</param>
+    /// <param name="to">Email address(es) to send to</param>
+    /// <returns>Whether the email was sent successfully</returns>
+    /// <exception cref="ArgumentException"><c>to</c> is empty</exception>
+    public async Task<bool> SendEmailAsync(string subject, string content, params List<string> to)
     {
-        if (!emailConfig.Value.Enabled) throw GracefulException.BadRequest("Email is not enabled on this server");
+        if (to.Count == 0)
+            throw new ArgumentException("Must have at least one To address", nameof(to));
+
+        if (!emailConfig.Value.Enabled)
+        {
+            logger.LogWarning("Tried sending email but email is not configured. Skipping.");
+            return false;
+        }
 
         var name = await metaSvc.GetAsync(MetaEntity.InstanceName);
 
@@ -43,10 +57,35 @@ public class EmailService(
 
         using var client = new SmtpClient();
 
-        await client.ConnectAsync(emailConfig.Value.SmtpHost, emailConfig.Value.SmtpPort);
-        await client.AuthenticateAsync(emailConfig.Value.SmtpUser, emailConfig.Value.SmtpPass);
-        await client.SendAsync(message);
-        await client.DisconnectAsync(true);
+        try
+        {
+            await client.ConnectAsync(emailConfig.Value.SmtpHost, emailConfig.Value.SmtpPort);
+            await client.AuthenticateAsync(emailConfig.Value.SmtpUser, emailConfig.Value.SmtpPass);
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
+        }
+        catch (AuthenticationException)
+        {
+            logger.LogError("SMTP username or password is incorrect");
+            return false;
+        }
+        catch (SocketException e)
+        {
+            logger.LogError("Socket connection failed: {e}", e);
+            return false;
+        }
+        catch (SslHandshakeException e)
+        {
+            logger.LogError("SSL/TLS connection failed: {e}", e);
+            return false;
+        }
+        catch (Exception e)
+        {
+            logger.LogError("Exception occurred while sending email: {e}", e);
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -54,7 +93,7 @@ public class EmailService(
     /// </summary>
     /// <param name="subject">Subject of the email with [Mod Mail] automatically prepended</param>
     /// <param name="content">Contents of the email as MFM</param>
-    /// <returns>Whether the email was sent successfully</returns>
+    /// <returns>Whether the emails were sent successfully</returns>
     public async Task<bool> SendModMailAsync(string subject, string content)
     {
         var emails = await db.Users
@@ -67,15 +106,6 @@ public class EmailService(
                              .Select(p => p.UserSettings!.Email)
                              .ToListAsync();
 
-        try
-        {
-            await SendEmailAsync(emails.NotNull().ToList(), $"[Mod Mail] {subject}", content);
-        }
-        catch (GracefulException)
-        {
-            return false;
-        }
-
-        return true;
+        return await SendEmailAsync($"[Mod Mail] {subject}", content, emails.NotNull().ToList());
     }
 }

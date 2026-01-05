@@ -288,11 +288,18 @@ public static class WebApplicationExtensions
 
 				var email = provider.GetRequiredService<EmailService>();
 
-				await email.SendEmailAsync(to, "Test email",
-				                           "If you have received this then your email is configured correctly :)");
+				var success = await email.SendEmailAsync("Test email", "If you have received this then your email is configured correctly :)", to);
 
-				app.Logger.LogInformation("Test email sent successfully");
-				Environment.Exit(0);
+				if (success)
+				{
+					app.Logger.LogInformation("Test email sent successfully");
+					Environment.Exit(0);
+				}
+				else
+				{
+					app.Logger.LogError("Test email failed to send");
+					Environment.Exit(1);
+				}
 			}
 
 			string[] userMgmtCommands =
