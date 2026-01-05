@@ -27,6 +27,7 @@ namespace Iceshrimp.Backend.Controllers.Web;
 public class AuthController(
 	DatabaseContext db,
 	IOptionsSnapshot<Config.InstanceSection> instance,
+	IOptionsSnapshot<Config.EmailSection> email,
 	EmailService emailSvc,
 	UserService userSvc,
 	UserRenderer userRenderer
@@ -147,6 +148,9 @@ public class AuthController(
 		var user     = HttpContext.GetUserOrFail();
 		var settings = await db.UserSettings.FirstOrDefaultAsync(p => p.User == user);
 
+		if (!email.Value.Enabled)
+			throw GracefulException.BadRequest("Email is not configured on this instance");
+
 		if (!RegexHelpers.EmailRegex().IsMatch(request.NewEmail))
 			throw GracefulException.BadRequest("Invalid email address");
 
@@ -163,6 +167,7 @@ public class AuthController(
 
 		await db.EmailTokens.Upsert(token).On(p => p.UserId).RunAsync();
 
+		bool success = false;
 		if (settings?.Email == null)
 		{
 			var content = $"""
@@ -171,7 +176,7 @@ public class AuthController(
 			               To verify your email address [click here](https://{instance.Value.WebDomain}/verify-email?token={token.Token}).
 			               """;
 
-			await emailSvc.SendEmailAsync("Verify email", content, request.NewEmail.Trim());
+			success = await emailSvc.SendEmailAsync("Verify email", content, request.NewEmail.Trim());
 		}
 		else
 		{
@@ -185,8 +190,11 @@ public class AuthController(
 			               """;
 
 			// This is sent to the account's old email address for security purposes
-			await emailSvc.SendEmailAsync("Update account email", content, settings.Email);
+			success = await emailSvc.SendEmailAsync("Update account email", content, settings.Email);
 		}
+
+		if (!success)
+			throw GracefulException.BadRequest("Email failed to send");
 	}
 
 	[HttpPost("change-password")]
