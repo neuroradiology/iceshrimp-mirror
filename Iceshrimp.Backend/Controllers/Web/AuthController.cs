@@ -186,9 +186,10 @@ public class AuthController(
 			               You have requested to update your email address to {request.NewEmail}.
 			               To update your email address [click here](https://{instance.Value.WebDomain}/verify-email?token={token.Token}).
 
-			               If this wasn't you please change your password.
+			               If this wasn't you please ignore this link and change your password.
 			               """;
 
+			// This is sent to the account's old email address for security purposes
 			await emailSvc.SendEmailAsync("Update account email", content, settings.Email);
 		}
 	}
