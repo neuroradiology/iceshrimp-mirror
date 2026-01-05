@@ -161,7 +161,7 @@ public class AuthController(
 		var token = new EmailToken
 		{
 			UserId    = user.Id,
-			Token     = IdHelpers.GenerateSnowflakeId(),
+			Token     = CryptographyHelpers.GenerateRandomString(32),
 			NewEmail  = request.NewEmail.Trim(),
 			ExpiresAt = DateTime.UtcNow.AddHours(1)
 		};
