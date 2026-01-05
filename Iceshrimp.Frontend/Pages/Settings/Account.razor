@@ -246,7 +246,7 @@
         catch (ApiException e)
         {
             await Global.NoticeDialog?.Display(e.Response.Message ?? @Loc["An unknown error occurred"], NoticeDialog.NoticeType.Error)!;
-            PasswordButton.State = StateButton.StateEnum.Failed;
+            EmailButton.State = StateButton.StateEnum.Initial;
         }
     }
 
