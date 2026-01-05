@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Mime;
-using System.Text.RegularExpressions;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Controllers.Web.Renderers;
 using Iceshrimp.Backend.Core.Configuration;
@@ -33,10 +32,6 @@ public class AuthController(
 	UserRenderer userRenderer
 ) : ControllerBase
 {
-	private static readonly Regex EmailRegex =
-		new(@"^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)*$",
-		    RegexOptions.IgnoreCase);
-
 	[HttpGet]
 	[Authenticate(AllowInactive = true)]
 	[ProducesResults(HttpStatusCode.OK)]
@@ -152,7 +147,7 @@ public class AuthController(
 		var user     = HttpContext.GetUserOrFail();
 		var settings = await db.UserSettings.FirstOrDefaultAsync(p => p.User == user);
 
-		if (!EmailRegex.IsMatch(request.NewEmail))
+		if (!RegexHelpers.EmailRegex().IsMatch(request.NewEmail))
 			throw GracefulException.BadRequest("Invalid email address");
 
 		if (settings?.Email == request.NewEmail.Trim())
