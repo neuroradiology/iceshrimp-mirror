@@ -18,6 +18,7 @@ public sealed class Config
 	public required DatabaseSection      Database      { get; init; } = new();
 	public required SecuritySection      Security      { get; init; } = new();
 	public required NetworkSection       Network       { get; init; } = new();
+	public required EmailSection         Email         { get; init; } = new();
 	public required StorageSection       Storage       { get; init; } = new();
 	public required PerformanceSection   Performance   { get; init; } = new();
 	public required QueueSection         Queue         { get; init; } = new();
@@ -68,6 +69,20 @@ public sealed class Config
 		public Enums.ItemVisibility ExposeFederationList      { get; init; } = Enums.ItemVisibility.Registered;
 		public Enums.ItemVisibility ExposeBlockReasons        { get; init; } = Enums.ItemVisibility.Registered;
 		public Enums.PublicPreview  PublicPreview             { get; init; } = Enums.PublicPreview.Public;
+	}
+
+	public sealed class EmailSection
+	{
+		public                   string? Address  { get; set; } = null;
+		public                   string? SmtpHost { get; set; } = null;
+		[Range(1, 65535)] public int     SmtpPort { get; set; } = 465;
+		public                   string? SmtpUser { get; set; } = null;
+		public                   string? SmtpPass { get; set; } = null;
+
+		public bool Enabled => !string.IsNullOrWhiteSpace(Address)
+		                       && !string.IsNullOrWhiteSpace(SmtpHost)
+		                       && !string.IsNullOrWhiteSpace(SmtpUser)
+		                       && !string.IsNullOrWhiteSpace(SmtpPass);
 	}
 
 	public sealed class NetworkSection

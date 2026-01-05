@@ -1,36 +1,33 @@
+using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Helpers.LibMfm.Conversion;
 using Iceshrimp.Backend.Core.Middleware;
 using MailKit.Net.Smtp;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MimeKit;
 
 namespace Iceshrimp.Backend.Core.Services;
 
-public class EmailService(DatabaseContext db, MetaService metaSvc, MfmConverter mfm) : IScopedService
+public class EmailService(
+    DatabaseContext db,
+    MetaService metaSvc,
+    IOptionsSnapshot<Config.EmailSection> emailConfig,
+    MfmConverter mfm
+) : IScopedService
 {
     public Task SendEmailAsync(string to, string subject, string content) =>
         SendEmailAsync([to], subject, content);
 
     public async Task SendEmailAsync(List<string> to, string subject, string content)
     {
-        var enabled = await metaSvc.GetAsync(MetaEntity.EnableEmail);
+        if (!emailConfig.Value.Enabled) throw GracefulException.BadRequest("Email is not enabled on this server");
 
-        if (enabled is not true) throw GracefulException.BadRequest("Email is not enabled on this server");
-
-        var (name, email, host, user, password) = await metaSvc.GetManyAsync(MetaEntity.InstanceName,
-                                                                             MetaEntity.EmailAddress,
-                                                                             MetaEntity.SmtpHost, MetaEntity.SmtpUser,
-                                                                             MetaEntity.SmtpPass);
-
-        var port = await metaSvc.GetAsync(MetaEntity.SmtpPort) ?? 465;
-
-        if (email == null || host == null || user == null || password == null)
-            throw GracefulException.BadRequest("Email is not configured");
+        var name = await metaSvc.GetAsync(MetaEntity.InstanceName);
 
         var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(name ?? "Iceshrimp.NET", email));
+        message.From.Add(new MailboxAddress(name ?? "Iceshrimp.NET", emailConfig.Value.Address));
         message.Subject = subject;
 
         foreach (var address in to)
@@ -46,8 +43,8 @@ public class EmailService(DatabaseContext db, MetaService metaSvc, MfmConverter 
 
         using var client = new SmtpClient();
 
-        await client.ConnectAsync(host, port);
-        await client.AuthenticateAsync(user, password);
+        await client.ConnectAsync(emailConfig.Value.SmtpHost, emailConfig.Value.SmtpPort);
+        await client.AuthenticateAsync(emailConfig.Value.SmtpUser, emailConfig.Value.SmtpPass);
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
     }

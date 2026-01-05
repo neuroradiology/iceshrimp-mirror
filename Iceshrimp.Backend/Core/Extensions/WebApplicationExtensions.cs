@@ -266,6 +266,35 @@ public static class WebApplicationExtensions
 				Environment.Exit(0);
 			}
 
+			if (args.FirstOrDefault() == "--test-email")
+			{
+				if (args is not [not null, var to])
+				{
+					app.Logger.LogError("Invalid syntax. Usage: --test-email <to>");
+					Environment.Exit(1);
+					return null!;
+				}
+
+				var emailConfig = app.Configuration.GetSection("Email").Get<Config.EmailSection>();
+
+				if (emailConfig is not { Enabled: true })
+				{
+					app.Logger.LogError("Email address or SMTP Host/Username/Password is not configured");
+					Environment.Exit(1);
+					return null!;
+				}
+
+				app.Logger.LogInformation("Sending test email...");
+
+				var email = provider.GetRequiredService<EmailService>();
+
+				await email.SendEmailAsync(to, "Test email",
+				                           "If you have received this then your email is configured correctly :)");
+
+				app.Logger.LogInformation("Test email sent successfully");
+				Environment.Exit(0);
+			}
+
 			string[] userMgmtCommands =
 			[
 				"--create-user", "--create-admin-user", "--reset-password", "--grant-admin", "--revoke-admin"

@@ -82,12 +82,6 @@ public static class MetaEntity
 	public static readonly NullableStringMeta ThemeColor          = new("theme_color");
 	public static readonly NullableStringMeta IconFileId          = new("icon_file_id");
 	public static readonly NullableStringMeta BannerFileId        = new("banner_file_id");
-	public static readonly NullableBoolMeta   EnableEmail         = new("enable_email");
-	public static readonly NullableStringMeta EmailAddress        = new("email_address");
-	public static readonly NullableStringMeta SmtpHost            = new("smtp_host");
-	public static readonly NullableIntMeta    SmtpPort            = new("smtp_port");
-	public static readonly NullableStringMeta SmtpUser            = new("smtp_user");
-	public static readonly NullableStringMeta SmtpPass            = new("smtp_pass");
 }
 
 public class Meta<T>(
