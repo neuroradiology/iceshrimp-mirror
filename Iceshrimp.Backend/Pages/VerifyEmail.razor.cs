@@ -20,7 +20,6 @@ public partial class VerifyEmail : AsyncComponentBase
             throw _invalidTokenException;
 
         var token = await Database.EmailTokens
-                                  .Include(p => p.User)
                                   .Include(p => p.User.UserSettings)
                                   .FirstOrDefaultAsync(p => p.Token == Token)
                     ?? throw _invalidTokenException;

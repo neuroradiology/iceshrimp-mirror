@@ -97,7 +97,6 @@ public class EmailService(
     public async Task<bool> SendModMailAsync(string subject, string content)
     {
         var emails = await db.Users
-                             .Include(p => p.UserSettings)
                              .Where(p => p.IsLocalUser
                                          && (p.IsAdmin || p.IsModerator)
                                          && p.UserSettings != null
