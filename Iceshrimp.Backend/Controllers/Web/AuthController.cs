@@ -176,7 +176,8 @@ public class AuthController(
 			               To verify your email address [click here](https://{instance.Value.WebDomain}/verify-email?token={token.Token}).
 			               """;
 
-			success = await emailSvc.SendEmailAsync("Verify email", content, request.NewEmail.Trim());
+			success = await emailSvc.SendEmailAsync("Verify email", content,
+			                                        new EmailService.EmailTo(request.NewEmail.Trim(), user.Username));
 		}
 		else
 		{
@@ -190,7 +191,8 @@ public class AuthController(
 			               """;
 
 			// This is sent to the account's old email address for security purposes
-			success = await emailSvc.SendEmailAsync("Update account email", content, settings.Email);
+			success = await emailSvc.SendEmailAsync("Update account email", content,
+			                                        new EmailService.EmailTo(settings.Email, user.Username));
 		}
 
 		if (!success)

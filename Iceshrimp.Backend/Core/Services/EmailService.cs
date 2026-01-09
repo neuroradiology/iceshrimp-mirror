@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net.Sockets;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
@@ -24,10 +25,10 @@ public class EmailService(
     /// </summary>
     /// <param name="subject">Subject of the email</param>
     /// <param name="content">Contents of the email as MFM</param>
-    /// <param name="to">Email address(es) to send to</param>
+    /// <param name="to">Email addresses and names to send to</param>
     /// <returns>Whether the email was sent successfully</returns>
     /// <exception cref="ArgumentException"><c>to</c> is empty</exception>
-    public async Task<bool> SendEmailAsync(string subject, string content, params List<string> to)
+    public async Task<bool> SendEmailAsync(string subject, string content, params List<EmailTo> to)
     {
         if (to.Count == 0)
             throw new ArgumentException("Must have at least one To address", nameof(to));
@@ -45,7 +46,7 @@ public class EmailService(
         message.Subject = subject;
 
         foreach (var address in to)
-            message.To.Add(new MailboxAddress(address, address));
+            message.To.Add(new MailboxAddress(address.Name ?? address.Address, address.Address));
 
         // TODO: Add /_content/Iceshrimp.Assets.Branding/mail-wordmark.png image above MFM contents
         var builder = new BodyBuilder {
@@ -102,9 +103,30 @@ public class EmailService(
                                          && p.UserSettings != null
                                          && p.UserSettings.Email != null
                                          && p.UserSettings.EmailVerified)
-                             .Select(p => p.UserSettings!.Email)
+                             .Select(p => new EmailTo(p.UserSettings!.Email!, p.Username))
                              .ToListAsync();
 
         return await SendEmailAsync($"[Mod Mail] {subject}", content, emails.NotNull().ToList());
+    }
+
+    public class EmailTo
+    {
+        public required string  Address { get; set; }
+        public          string? Name    { get; set; }
+
+        [SetsRequiredMembers]
+        public EmailTo(string address)
+        {
+            Address = address;
+        }
+
+        [SetsRequiredMembers]
+        public EmailTo(string address, string name)
+        {
+            Address = address;
+            Name    = name;
+        }
+
+        public static implicit operator EmailTo(string address) => new(address);
     }
 }
