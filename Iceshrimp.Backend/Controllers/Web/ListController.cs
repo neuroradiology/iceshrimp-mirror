@@ -18,6 +18,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Iceshrimp.Backend.Controllers.Web;
 
+/// <summary>
+/// <para>Operations for getting and managing user lists.</para>
+/// </summary>
 [ApiController]
 [Authenticate]
 [Authorize]
@@ -31,6 +34,10 @@ public class ListController(
     EventService eventSvc
 ) : ControllerBase
 {
+    /// <summary>
+    /// Get all user lists
+    /// </summary>
+    /// <returns code="200">User lists</returns>
     [HttpGet]
     [ProducesResults(HttpStatusCode.OK)]
     public async Task<List<ListSchemas.ListResponse>> GetLists()
@@ -53,6 +60,11 @@ public class ListController(
                        .ToListAsync();
     }
 
+    /// <summary>
+    /// Get user list
+    /// </summary>
+    /// <param name="id">The list's ID</param>
+    /// <returns code="200">User list</returns>
     [HttpGet("{id}")]
     [ProducesResults(HttpStatusCode.OK)]
     [ProducesErrors(HttpStatusCode.NotFound)]
@@ -76,6 +88,11 @@ public class ListController(
                ?? throw GracefulException.RecordNotFound();
     }
 
+    /// <summary>
+    /// Create user list
+    /// </summary>
+    /// <param name="request">Create user list request</param>
+    /// <returns code="200">New user list</returns>
     [HttpPost]
     [ProducesResults(HttpStatusCode.OK)]
     [ProducesErrors(HttpStatusCode.UnprocessableEntity)]
@@ -112,6 +129,12 @@ public class ListController(
         };
     }
 
+    /// <summary>
+    /// Edit user list
+    /// </summary>
+    /// <param name="id">The list's ID</param>
+    /// <param name="request">Update user list request</param>
+    /// <returns code="200">User list updated</returns>
     [HttpPut("{id}")]
     [ProducesResults(HttpStatusCode.OK)]
     [ProducesErrors(HttpStatusCode.NotFound, HttpStatusCode.UnprocessableEntity)]
@@ -147,7 +170,11 @@ public class ListController(
                                 .ToList()
         };
     }
-
+    /// <summary>
+    /// Delete user list
+    /// </summary>
+    /// <param name="id">The list's ID</param>
+    /// <returns code="200">User list deleted</returns>
     [HttpDelete("{id}")]
     [OverrideResultType<object>]
     [ProducesResults(HttpStatusCode.OK)]
@@ -166,6 +193,12 @@ public class ListController(
         return new object();
     }
 
+    /// <summary>
+    /// Get user list members
+    /// </summary>
+    /// <param name="id">The list's ID</param>
+    /// <param name="pq">Pagination query</param>
+    /// <returns code="200">User list members</returns>
     [LinkPagination(40, 80)]
     [HttpGet("{id}/accounts")]
     [ProducesResults(HttpStatusCode.OK)]
@@ -194,6 +227,12 @@ public class ListController(
         return await userRenderer.RenderManyAsync(users).ToListAsync();
     }
     
+    /// <summary>
+    /// Update user list members
+    /// </summary>
+    /// <param name="id">The list's ID</param>
+    /// <param name="request">Update user list members request</param>
+    /// <returns code="200">User list members updated</returns>
     [HttpPost("{id}/accounts")]
     [OverrideResultType<object>]
     [ProducesResults(HttpStatusCode.OK)]
@@ -233,6 +272,12 @@ public class ListController(
         return new object();
     }
     
+    /// <summary>
+    /// Delete members from a user list
+    /// </summary>
+    /// <param name="id">The list's ID</param>
+    /// <param name="request">Update user list members request</param>
+    /// <returns code="200">Members from user list deleted</returns>
     [HttpDelete("{id}/accounts")]
     [OverrideResultType<object>]
     [ProducesResults(HttpStatusCode.OK)]
