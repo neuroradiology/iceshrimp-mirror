@@ -2,6 +2,7 @@
 @page "/timeline/{Timeline}"
 @page "/timeline/remote/{Instance}"
 @page "/tags/{Tag}"
+@page "/timeline/list/{ListId}"
 @inject TimelineStore                  Store;
 @inject StateService                   State;
 @using System.Web
@@ -9,7 +10,9 @@
 @using Iceshrimp.Shared.Schemas.Web
 @using Iceshrimp.Frontend.Core.Services.NoteStore
 @using Iceshrimp.Frontend.Enums
+@using Iceshrimp.Frontend.Localization
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
 @using Microsoft.AspNetCore.Components.Sections
 @using Iceshrimp.Frontend.Components
 @using Iceshrimp.Assets.PhosphorIcons
@@ -21,6 +24,7 @@
 @inject GlobalComponentSvc             GlobalComponentSvc;
 @inject NavigationManager              Nav;
 @inject StreamingService               Streaming;
+@inject ApiService Api;
 @implements IDisposable
 
 <HeadTitle Text="@Loc[L.Common_Timeline]"/>
@@ -74,6 +78,10 @@
                         <span class="label">@Loc[L.Timeline_Remote]</span>
                     }
                     break;
+                case TimelineEnum.List:
+                    <Icon Name="Icons.ListBullets"/>
+                    @Loc[$"List: {CurrentListName}"]
+                    break;
                 case TimelineEnum.Tag:
                     <Icon Name="Icons.Tag"/>
                     @if (CurrentTimeline.Tag != null)
@@ -110,6 +118,11 @@
                 <Text>
                     <Icon Name="Icons.Globe"/>@Loc[L.Timeline_Global]</Text>
             </MenuElement>
+            <MenuElement OnSelect="PickList">
+                <Text>
+                    <Icon Name="Icons.ListBullets"/>@Loc[L.Timeline_List]
+                </Text>
+            </MenuElement>
             <MenuElement OnSelect="PickRemote">
                 <Text>
                     <Icon Name="Icons.Airplane"/>@Loc[L.Timeline_Remote]
@@ -139,6 +152,18 @@
 </div>
 
 @code {
+    [Parameter] public string? Timeline { get; set; }
+    [Parameter] public string? Instance { get; set; }
+    [Parameter] public string? ListId { get; set; }
+
+    private bool                           _loaded;
+    private List<NoteResponse>?            NoteResponses   { get; set; }
+    private TimelineStore.Timeline?        CurrentTimeline { get; set; }
+    private Menu                           MenuRef         { get; set; } = null!;
+    private ElementReference               MenuButton      { get; set; }
+    private VirtualScroller<NoteResponse>? VirtualScroller { get; set; }
+    private string?                        CurrentListName { get; set; }
+    private List<(string, object)>         ListsAvailable  { get; set; } = [];
     [Parameter] public string?                        Timeline { get; set; }
     [Parameter] public string?                        Instance { get; set; }
     [Parameter] public string?                        Tag      { get; set; }
@@ -152,27 +177,17 @@
     {
         if (Timeline != null || Tag != null)
         {
-            switch (Timeline)
+            SetTimeline(Timeline switch
             {
-                case "local":
-                    SetTimeline(new TimelineStore.Timeline(TimelineEnum.Local));
-                    break;
-                case "social":
-                    SetTimeline(new TimelineStore.Timeline(TimelineEnum.Social));
-                    break;
-                case "bubble":
-                    SetTimeline(new TimelineStore.Timeline(TimelineEnum.Bubble));
-                    break;
-                case "global":
-                    SetTimeline(new TimelineStore.Timeline(TimelineEnum.Global));
-                    break;
-                case "remote":
-                    SetTimeline(new TimelineStore.Timeline(TimelineEnum.Remote, Instance));
-                    break;
-                case null when !string.IsNullOrEmpty(Tag):
-                    SetTimeline(new TimelineStore.Timeline(TimelineEnum.Tag, Tag));
-                    break;
-            }
+                "local"                              => new TimelineStore.Timeline(TimelineEnum.Local),
+                "social"                             => new TimelineStore.Timeline(TimelineEnum.Social),
+                "bubble"                             => new TimelineStore.Timeline(TimelineEnum.Bubble),
+                "global"                             => new TimelineStore.Timeline(TimelineEnum.Global),
+                "list"                               => new TimelineStore.Timeline(TimelineEnum.List, listId: ListId),
+                "remote"                             => new TimelineStore.Timeline(TimelineEnum.Remote, instance: Instance),
+                null when !string.IsNullOrEmpty(Tag) => SetTimeline(new TimelineStore.Timeline(TimelineEnum.Tag, Tag)),
+                _                                    => throw new ArgumentException($"Unknown timeline: {Timeline}")
+            });
         }
         else
         {
@@ -195,14 +210,14 @@
         return Store.GetIdsFromTimeline(CurrentTimeline!, arg);
     }
 
-    private async Task SwitchTimeline(TimelineEnum timeline, string? remote = null)
+    private async Task SwitchTimeline(TimelineEnum timeline, string? remote = null, string? listId = null)
     {
         VirtualScroller?.Save();
         _loaded = false;
         StateHasChanged();
-        NoteResponses = null;
-        SetTimeline(new TimelineStore.Timeline(timeline, remote));
-        NoteResponses = await Store.GetTimelineAsync(CurrentTimeline!, new TimelineStore.Cursor { Direction = DirectionEnum.Older, Count = 20, Id = null });
+        NoteResponses   = null;
+        SetTimeline(new TimelineStore.Timeline(timeline, instance: remote, listId: listId));
+        NoteResponses   = await Store.GetTimelineAsync(CurrentTimeline!, new TimelineStore.Cursor { Direction = DirectionEnum.Older, Count = 20, Id = null });
         _loaded       = true;
         StateHasChanged();
     }
@@ -212,13 +227,44 @@
 
     private async Task PickTag()
         => await GlobalComponentSvc.PromptDialog?.Prompt(new EventCallback<string?>(this, PickTagCallback), Loc[L.Timeline_Tag], "#", $"{CurrentTimeline!.Tag}")!;
-
+    
     private async Task AddQuoteCallback(string? remote)
     {
         if (remote is null) return;
         await SwitchTimeline(TimelineEnum.Remote, remote);
     }
 
+    private async Task PickList()
+    {
+        try
+        {
+            ListsAvailable = (await Api.List.GetListsAsync()).Select(l => (l.Name, (object)(l.Id, l.Name))).ToList();
+            
+        }
+        catch (ApiException e)
+        {
+            await GlobalComponentSvc.NoticeDialog?.Display(e.Response.Message ?? Loc["An unknown error occurred"], NoticeDialog.NoticeType.Error)!;
+        }
+
+        if (ListsAvailable.Count == 0)
+        {
+            // TODO: Link to list/create to make a new list
+            await GlobalComponentSvc.NoticeDialog?.Display(Loc["You have no list created yet"])!;
+        }
+        else
+        {
+            await GlobalComponentSvc.SelectDialog?
+                .Select(new EventCallback<object?>(this, ChooseList), Loc["Choose list"], ListsAvailable)!;
+        }
+           }
+
+    private async Task ChooseList(object? list)
+    {
+        if (list is not (string listId, string listName)) return;
+        CurrentListName = listName;
+        await SwitchTimeline(TimelineEnum.List, listId: listId);
+    }
+    
     private async Task PickTagCallback(string? tag)
     {
         if (tag is null) return;
@@ -253,6 +299,11 @@
             case TimelineEnum.Global:
                 _ = Streaming.SubscribeAsync(TimelineEnum.Global);
                 Nav.NavigateTo("/timeline/global");
+                break;
+            case TimelineEnum.List:
+                // Could be needed to specify the specific list to subscribe to but work in current state
+                 _ = Streaming.SubscribeAsync(TimelineEnum.List);
+                Nav.NavigateTo($"/timeline/list/{timeline.List}");
                 break;
             case TimelineEnum.Remote:
                 _ = Streaming.SubscribeToRemoteFeedAsync(timeline.Remote!);

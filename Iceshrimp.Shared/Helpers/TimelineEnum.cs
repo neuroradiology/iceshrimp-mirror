@@ -9,5 +9,6 @@ public enum TimelineEnum
 	Global,
 	Bookmarks,
 	Remote,
-	Tag
+	Tag,
+	List
 }

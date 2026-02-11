@@ -113,6 +113,7 @@ internal class TimelineStore : NoteMessageProvider, IAsyncDisposable, IStreaming
 				TimelineEnum.Bubble    => await _api.Timelines.GetBubbleTimelineAsync(pq),
 				TimelineEnum.Global    => await _api.Timelines.GetGlobalTimelineAsync(pq),
 				TimelineEnum.Bookmarks => await _api.Timelines.GetBookmarksTimelineAsync(pq),
+				TimelineEnum.List     => await _api.Timelines.GetListTimelineAsync(timeline.List!, pq),
 				TimelineEnum.Remote    => await _api.Timelines.GetRemoteTimelineAsync(timeline.Remote!, pq),
 				TimelineEnum.Tag	   => await _api.Timelines.GetTagTimelineAsync(timeline.Tag!, pq),
 				_                      => throw new ArgumentOutOfRangeException(nameof(timeline), timeline, null)
@@ -288,15 +289,21 @@ internal class TimelineStore : NoteMessageProvider, IAsyncDisposable, IStreaming
 		public TimelineEnum Enum { get; }
 		
 		public string? Remote { get; }
+		public string? List  { get; }
 		public string? Tag    { get; }
 
-		public Timeline(TimelineEnum timelineEnum, string? instance = null)
+		public Timeline(TimelineEnum timelineEnum, string? instance = null, string? listId = null)
 		{
 			Enum = timelineEnum;
 			if (timelineEnum == TimelineEnum.Remote)
 			{
 				Key    = $"remote:{instance!}";
 				Remote = instance ?? throw new ArgumentException("Cannot create remote key without instance");
+			} 
+			else if (timelineEnum == TimelineEnum.List)
+			{
+				Key  = $"list:{timelineEnum.ToString()}";
+				List = listId ?? throw new ArgumentException("Cannot create list key without list ID");
 			}
 			else if (timelineEnum == TimelineEnum.Tag)
 			{
