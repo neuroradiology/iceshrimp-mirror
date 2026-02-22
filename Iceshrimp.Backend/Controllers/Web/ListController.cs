@@ -30,8 +30,8 @@ namespace Iceshrimp.Backend.Controllers.Web;
 [EnableCors("iceshrimp")]
 public class ListController(
     DatabaseContext db,
-    UserRenderer userRenderer,
-    EventService eventSvc
+    EventService eventSvc,
+    ListService listSvc
 ) : ControllerBase
 {
     /// <summary>
@@ -102,16 +102,23 @@ public class ListController(
             throw GracefulException.UnprocessableEntity("Validation failed: Name can't be blank");
 
         var user = HttpContext.GetUserOrFail();
+        var resolvedMemberIds = request.MemberUserIds != null
+            ? await listSvc.ValidateAndResolveMembersAsync(request.MemberUserIds, user)
+            : [];
+        
         var list = new UserList
         {
-            Id             = IdHelpers.GenerateSnowflakeId(),
-            CreatedAt      = DateTime.UtcNow,
-            User           = user,
-            Name           = request.Name,
-            HideFromHomeTl = request.HideFromHomeTl,
-            UserListMembers = (request.MemberUserIds ?? new List<string>())
-                                     .Select(userId => new UserListMember { UserId = userId })
-                                     .ToList() 
+            Id              = IdHelpers.GenerateSnowflakeId(),
+            CreatedAt       = DateTime.UtcNow,
+            User            = user,
+            Name            = request.Name,
+            HideFromHomeTl  = request.HideFromHomeTl,
+            UserListMembers = resolvedMemberIds.Select(member => new UserListMember
+            {
+                Id        = IdHelpers.GenerateSnowflakeId(),
+                CreatedAt = DateTime.UtcNow,
+                UserId    = member
+            }).ToList() 
         };
 
         await db.AddAsync(list);
@@ -123,9 +130,7 @@ public class ListController(
             UserId = list.UserId, 
             Name = list.Name, 
             HideFromHomeTl = list.HideFromHomeTl,
-            MemberUserIds = list.UserListMembers
-                                .Select(m => m.UserId)
-                                .ToList()
+            MemberUserIds = resolvedMemberIds
         };
     }
 
@@ -152,12 +157,25 @@ public class ListController(
 
         list.Name            = request.Name ?? list.Name;
         list.HideFromHomeTl  = request.HideFromHomeTl ?? list.HideFromHomeTl;
-        list.UserListMembers = (request.MemberUserIds ?? [])
-                               .Select(userId => new UserListMember { UserId = userId })
-                               .ToList();
-
+        List<string>? resolvedMemberIds = null;
+        
+        if (request.MemberUserIds != null)
+        {
+            resolvedMemberIds = await listSvc.ValidateAndResolveMembersAsync(request.MemberUserIds, user);
+            list.UserListMembers = resolvedMemberIds
+                                   .Select(member => new UserListMember
+                                   {
+                                       Id        = IdHelpers.GenerateSnowflakeId(),
+                                       CreatedAt = DateTime.UtcNow,
+                                       UserList  = list,
+                                       UserId    = member
+                                   })
+                                   .ToList();
+        }
+        
         db.Update(list);
         await db.SaveChangesAsync();
+        if (resolvedMemberIds != null) eventSvc.RaiseListMembersUpdated(list);
 
         return new ListSchemas.ListResponse
         {
@@ -165,11 +183,10 @@ public class ListController(
             UserId = list.UserId, 
             Name = list.Name, 
             HideFromHomeTl = list.HideFromHomeTl,
-            MemberUserIds = list.UserListMembers
-                                .Select(m => m.UserId)
-                                .ToList()
+            MemberUserIds = resolvedMemberIds ?? list.UserListMembers.Select(m => m.UserId).ToList()
         };
     }
+    
     /// <summary>
     /// Delete user list
     /// </summary>
@@ -212,22 +229,14 @@ public class ListController(
                            .FirstOrDefaultAsync() ??
                    throw GracefulException.RecordNotFound();
 
-        var subjects = await db.Users.Where(p => request.MemberUserIds.Contains(p.Id) && p.IsFollowedBy(user))
-                               .Select(p => p.Id)
-                               .ToListAsync();
+        var resolvedMemberIds = await listSvc.ValidateAndResolveMembersAsync(request.MemberUserIds, user, list);
 
-        if (subjects.Count == 0 || subjects.Count != request.MemberUserIds.Count)
-            throw GracefulException.RecordNotFound();
-
-        if (await db.UserListMembers.AnyAsync(p => subjects.Contains(p.UserId) && p.UserList == list))
-            throw GracefulException.UnprocessableEntity("Validation failed: Account has already been taken");
-
-        var memberships = subjects.Select(subject => new UserListMember
+        var memberships = resolvedMemberIds.Select(member => new UserListMember
         {
             Id        = IdHelpers.GenerateSnowflakeId(),
             CreatedAt = DateTime.UtcNow,
             UserList  = list,
-            UserId    = subject
+            UserId    = member
         });
 
         await db.AddRangeAsync(memberships);
