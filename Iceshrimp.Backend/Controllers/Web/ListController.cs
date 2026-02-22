@@ -192,40 +192,6 @@ public class ListController(
         eventSvc.RaiseListMembersUpdated(list);
         return new object();
     }
-
-    /// <summary>
-    /// Get user list members
-    /// </summary>
-    /// <param name="id">The list's ID</param>
-    /// <param name="pq">Pagination query</param>
-    /// <returns code="200">User list members</returns>
-    [LinkPagination(40, 80)]
-    [HttpGet("{id}/accounts")]
-    [ProducesResults(HttpStatusCode.OK)]
-    [ProducesErrors(HttpStatusCode.NotFound)]
-    public async Task<List<UserResponse>> GetListMembers(string id, PaginationQuery pq)
-    {
-        var user = HttpContext.GetUserOrFail();
-        var list = await db.UserLists
-                           .Where(p => p.User == user && p.Id == id)
-                           .FirstOrDefaultAsync()
-                   ?? throw GracefulException.RecordNotFound();
-
-        var users = pq.Limit == 0
-            ? await db.UserListMembers
-                      .Where(p => p.UserList == list)
-                      .Include(p => p.User.UserProfile)
-                      .Select(p => p.User)
-                      .ToListAsync()
-            : await db.UserListMembers
-                      .Where(p => p.UserList == list)
-                      .Paginate(pq, ControllerContext)
-                      .Include(p => p.User.UserProfile)
-                      .Select(p => p.User)
-                      .ToListAsync();
-
-        return await userRenderer.RenderManyAsync(users).ToListAsync();
-    }
     
     /// <summary>
     /// Update user list members
