@@ -211,11 +211,11 @@ public class ListController(
     }
     
     /// <summary>
-    /// Update user list members
+    /// Add members to user list
     /// </summary>
     /// <param name="id">The list's ID</param>
-    /// <param name="request">Update user list members request</param>
-    /// <returns code="200">User list members updated</returns>
+    /// <param name="request">List of user ids</param>
+    /// <returns code="200">Members from user list added</returns>
     [HttpPost("{id}/accounts")]
     [OverrideResultType<object>]
     [ProducesResults(HttpStatusCode.OK)]
@@ -248,11 +248,11 @@ public class ListController(
     }
     
     /// <summary>
-    /// Delete members from a user list
+    /// Remove members from a user list
     /// </summary>
     /// <param name="id">The list's ID</param>
-    /// <param name="request">Update user list members request</param>
-    /// <returns code="200">Members from user list deleted</returns>
+    /// <param name="request">List of user ids</param>
+    /// <returns code="200">Members from user list removed</returns>
     [HttpDelete("{id}/accounts")]
     [OverrideResultType<object>]
     [ProducesResults(HttpStatusCode.OK)]
