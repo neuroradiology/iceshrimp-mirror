@@ -216,7 +216,7 @@
         _loaded = false;
         StateHasChanged();
         NoteResponses   = null;
-        SetTimeline(new TimelineStore.Timeline(timeline, instance: remote, listId: listId));
+        SetTimeline(new TimelineStore.Timeline(timeline, remote, listId));
         NoteResponses   = await Store.GetTimelineAsync(CurrentTimeline!, new TimelineStore.Cursor { Direction = DirectionEnum.Older, Count = 20, Id = null });
         _loaded       = true;
         StateHasChanged();

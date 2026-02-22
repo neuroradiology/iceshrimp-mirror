@@ -105,18 +105,18 @@ internal class TimelineStore : NoteMessageProvider, IAsyncDisposable, IStreaming
 	{
 		try
 		{
-			var res = timeline.Enum switch
+			var res = timeline switch
 			{
-				TimelineEnum.Home      => await _api.Timelines.GetHomeTimelineAsync(pq),
-				TimelineEnum.Local     => await _api.Timelines.GetLocalTimelineAsync(pq),
-				TimelineEnum.Social    => await _api.Timelines.GetSocialTimelineAsync(pq),
-				TimelineEnum.Bubble    => await _api.Timelines.GetBubbleTimelineAsync(pq),
-				TimelineEnum.Global    => await _api.Timelines.GetGlobalTimelineAsync(pq),
-				TimelineEnum.Bookmarks => await _api.Timelines.GetBookmarksTimelineAsync(pq),
-				TimelineEnum.List     => await _api.Timelines.GetListTimelineAsync(timeline.List!, pq),
-				TimelineEnum.Remote    => await _api.Timelines.GetRemoteTimelineAsync(timeline.Remote!, pq),
-				TimelineEnum.Tag	   => await _api.Timelines.GetTagTimelineAsync(timeline.Tag!, pq),
-				_                      => throw new ArgumentOutOfRangeException(nameof(timeline), timeline, null)
+				{ Enum: TimelineEnum.Home } => await _api.Timelines.GetHomeTimelineAsync(pq),
+				{ Enum: TimelineEnum.Local } => await _api.Timelines.GetLocalTimelineAsync(pq),
+				{ Enum: TimelineEnum.Social } => await _api.Timelines.GetSocialTimelineAsync(pq),
+				{ Enum: TimelineEnum.Bubble } => await _api.Timelines.GetBubbleTimelineAsync(pq),
+				{ Enum: TimelineEnum.Global } => await _api.Timelines.GetGlobalTimelineAsync(pq),
+				{ Enum: TimelineEnum.Bookmarks } => await _api.Timelines.GetBookmarksTimelineAsync(pq),
+				{ Enum: TimelineEnum.Remote, Remote: {} remote} => await _api.Timelines.GetRemoteTimelineAsync(remote, pq),
+				{ Enum: TimelineEnum.List, List: {} list } => await _api.Timelines.GetListTimelineAsync(list, pq),
+				{ Enum: TimelineEnum.Tag, Tag: {} tag }	   => await _api.Timelines.GetTagTimelineAsync(tag, pq),
+				_ => throw new ArgumentOutOfRangeException(nameof(timeline), timeline, null)
 			};
 
 			if (Timelines.ContainsKey(timeline.Key) is false)
