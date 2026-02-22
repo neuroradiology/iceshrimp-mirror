@@ -140,7 +140,7 @@ public class ListController(
     /// <param name="id">The list's ID</param>
     /// <param name="request">Update user list request</param>
     /// <returns code="200">User list updated</returns>
-    [HttpPut("{id}")]
+    [HttpPatch("{id}")]
     [ProducesResults(HttpStatusCode.OK)]
     [ProducesErrors(HttpStatusCode.NotFound, HttpStatusCode.UnprocessableEntity)]
     public async Task<ListSchemas.ListResponse> UpdateList(string id, ListSchemas.ListUpdateRequest request)

@@ -14,7 +14,7 @@ internal class ListControllerModel(ApiClient api)
 
     public Task<ListSchemas.ListResponse> CreateListAsync(ListSchemas.ListCreationRequest request) =>
         api.CallAsync<ListSchemas.ListResponse>(HttpMethod.Post, "/list", data: request);
-    public Task UpdateListAsync(string id, ListSchemas.ListUpdateRequest request) => api.CallAsync(HttpMethod.Put, $"/list/{id}", data: request);
+    public Task UpdateListAsync(string id, ListSchemas.ListUpdateRequest request) => api.CallAsync(HttpMethod.Patch, $"/list/{id}", data: request);
     public Task DeleteListAsync(string id) => api.CallAsync(HttpMethod.Delete, $"/list/{id}");
     public Task AddListMembersAsync(string id,ListSchemas.ListUpdateMembersRequest request) =>
         api.CallAsync(HttpMethod.Post, $"/list/{id}/accounts", data: request);
