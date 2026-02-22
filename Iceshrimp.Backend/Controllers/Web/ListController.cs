@@ -193,10 +193,9 @@ public class ListController(
     /// <param name="id">The list's ID</param>
     /// <returns code="200">User list deleted</returns>
     [HttpDelete("{id}")]
-    [OverrideResultType<object>]
     [ProducesResults(HttpStatusCode.OK)]
     [ProducesErrors(HttpStatusCode.NotFound)]
-    public async Task<object> DeleteList(string id)
+    public async Task DeleteList(string id)
     {
         var user = HttpContext.GetUserOrFail();
         var list = await db.UserLists
@@ -207,7 +206,6 @@ public class ListController(
         db.Remove(list);
         await db.SaveChangesAsync();
         eventSvc.RaiseListMembersUpdated(list);
-        return new object();
     }
     
     /// <summary>
@@ -217,11 +215,10 @@ public class ListController(
     /// <param name="request">List of user ids</param>
     /// <returns code="200">Members from user list added</returns>
     [HttpPost("{id}/accounts")]
-    [OverrideResultType<object>]
     [ProducesResults(HttpStatusCode.OK)]
     [ProducesErrors(HttpStatusCode.NotFound, HttpStatusCode.UnprocessableEntity)]
     [SuppressMessage("ReSharper", "EntityFramework.UnsupportedServerSideFunctionCall", Justification = "Projectables")]
-    public async Task<object> AddListMember(string id, ListSchemas.ListUpdateMembersRequest request)
+    public async Task AddListMember(string id, ListSchemas.ListUpdateMembersRequest request)
     {
         var user = HttpContext.GetUserOrFail();
         var list = await db.UserLists
@@ -243,8 +240,6 @@ public class ListController(
         await db.SaveChangesAsync();
 
         eventSvc.RaiseListMembersUpdated(list);
-
-        return new object();
     }
     
     /// <summary>
@@ -254,10 +249,9 @@ public class ListController(
     /// <param name="request">List of user ids</param>
     /// <returns code="200">Members from user list removed</returns>
     [HttpDelete("{id}/accounts")]
-    [OverrideResultType<object>]
     [ProducesResults(HttpStatusCode.OK)]
     [ProducesErrors(HttpStatusCode.NotFound)]
-    public async Task<object> RemoveListMember(
+    public async Task RemoveListMember(
         string id, ListSchemas.ListUpdateMembersRequest request
     )
     {
@@ -272,7 +266,6 @@ public class ListController(
                 .ExecuteDeleteAsync();
 
         eventSvc.RaiseListMembersUpdated(list);
-
-        return new object();
+        
     }
 }
