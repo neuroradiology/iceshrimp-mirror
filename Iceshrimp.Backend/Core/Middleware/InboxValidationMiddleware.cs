@@ -150,7 +150,7 @@ public class InboxValidationMiddleware(
 				throw new GracefulException(HttpStatusCode.Forbidden, "Forbidden", "Instance is blocked",
 				                            suppressLog: true);
 
-			List<string> headers = ["(request-target)", "digest", "host"];
+			List<string> headers = ["(request-target)", "digest"];
 
 			if (sig.Created != null && !sig.Headers.Contains("date"))
 				headers.Add("(created)");
