@@ -302,7 +302,7 @@ internal class TimelineStore : NoteMessageProvider, IAsyncDisposable, IStreaming
 			} 
 			else if (timelineEnum == TimelineEnum.List)
 			{
-				Key  = $"list:{timelineEnum.ToString()}";
+				Key  = $"list:{listId}";
 				List = listId ?? throw new ArgumentException("Cannot create list key without list ID");
 			}
 			else if (timelineEnum == TimelineEnum.Tag)
