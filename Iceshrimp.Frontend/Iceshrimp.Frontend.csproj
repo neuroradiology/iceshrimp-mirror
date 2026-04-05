@@ -4,6 +4,9 @@
         <PublishTrimmed>true</PublishTrimmed>
         <InvariantGlobalization>false</InvariantGlobalization>
         <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
+        <NeutralLanguage>en-150</NeutralLanguage>
+        <!-- Required for Intellisense to resolve generated resource classes -->
+        <CoreCompileDependsOn>PrepareResources;$(CompileDependsOn)</CoreCompileDependsOn>
     </PropertyGroup>
 
     <Import Project="..\Iceshrimp.Build\Iceshrimp.Build.props" />
@@ -52,22 +55,20 @@
     </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Update="Localization\Localization.resx">
-            <Generator>ResXFileCodeGenerator</Generator>
-            <LastGenOutput>Localization.Designer.cs</LastGenOutput>
-        </EmbeddedResource>
-    </ItemGroup>
-
-    <ItemGroup>
-        <Compile Update="Localization\Localization.Designer.cs">
-            <DesignTime>True</DesignTime>
-            <AutoGen>True</AutoGen>
-            <DependentUpon>Localization.resx</DependentUpon>
-        </Compile>
-    </ItemGroup>
-
-    <ItemGroup>
       <Folder Include="Core\Services\TimelineStore\" />
+    </ItemGroup>
+
+    <!-- Resource classes generator -->
+    <ItemGroup>
+        <EmbeddedResource Update="Localization\Localization.resx">
+            <Generator>MSBuild:Compile</Generator>
+            <LastGenOutput>Localization.cs</LastGenOutput>
+            <StronglyTypedLanguage>C#</StronglyTypedLanguage>
+            <StronglyTypedClassName>Localization</StronglyTypedClassName>
+            <StronglyTypedNamespace>Iceshrimp.Frontend.Localization</StronglyTypedNamespace>
+            <StronglyTypedFilename>$(IntermediateOutputPath)Localization.cs</StronglyTypedFilename>
+            <StronglyTypedManifestPrefix>Iceshrimp.Frontend.Localization</StronglyTypedManifestPrefix>
+        </EmbeddedResource>
     </ItemGroup>
 
     <PropertyGroup>
