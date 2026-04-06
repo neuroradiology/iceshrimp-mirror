@@ -1,0 +1,76 @@
+@page "/settings/preferences"
+@using System.Globalization
+@using Iceshrimp.Frontend.Localization
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Sections
+@using Iceshrimp.Assets.PhosphorIcons
+@using Iceshrimp.Frontend.Core.Miscellaneous
+@using Iceshrimp.Frontend.Components
+
+@attribute [Authorize]
+@layout SettingsLayout
+@inject IStringLocalizer<Localization> Loc;
+@inject LocaleHelper                   LocaleHelper;
+@inject NavigationManager              Navigation;
+
+<HeadTitle Text="@Loc["Preferences"]"/>
+
+<SectionContent SectionName="top-bar">
+    <Icon Name="Icons.SlidersHorizontal"></Icon>
+    @Loc["Preferences"]
+</SectionContent>
+
+@if (State is State.Loaded)
+{
+    <div class="body">
+        <div class="section">
+            <h1>@Loc["Language and Region"]</h1>
+            <EditForm OnSubmit="SubmitLocale" Model="LocaleForm">
+                <label>
+                    @Loc["UiLanguage"]
+                    <InputSelect @bind-Value="LocaleForm.Language">
+                        <option value="followBrowser">@Loc["FollowBrowser"]</option>
+                        @foreach (var culture in LocaleHelper.AvailableCultures)
+                        {
+                            <option value="@culture.Culture.Name">@culture.DisplayName</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label>
+                    @Loc["DateFormat"]
+                    <InputSelect @bind-Value="LocaleForm.DateFormat">
+                        <option
+                            value=""> @Loc["Default"] (@_dateDummy.ToString("d", CultureInfo.CurrentUICulture))
+                        </option>
+                        @foreach (var format in LocaleHelper.DateFormats)
+                        {
+                            <option value="@format">@_dateDummy.ToString(format)</option>
+                        }
+                    </InputSelect>
+                </label>
+
+
+                <button type="submit">@Loc["SaveChanges"]</button>
+            </EditForm>
+
+        </div>
+    </div>
+}
+
+@code {
+    private          LocaleHelper.LocaleSettings LocaleForm { get; set; } = new();
+    private          State                       State      { get; set; } = State.Loading;
+    private readonly DateTime                    _dateDummy = new(2026, 5, 27, 16, 32, 0);
+    
+    protected override void OnInitialized()
+    {
+        LocaleForm = LocaleHelper.GetStoredCulture();
+        State      = State.Loaded;
+    }
+
+    private void SubmitLocale()
+    {
+        LocaleHelper.StoreCulture(LocaleForm);
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+}
