@@ -27,7 +27,7 @@
             <h1>@Loc["Language and Region"]</h1>
             <EditForm OnSubmit="SubmitLocale" Model="LocaleForm">
                 <label>
-                    @Loc["UiLanguage"]
+                    <h2>@Loc["UiLanguage"]</h2>
                     <InputSelect @bind-Value="LocaleForm.Language">
                         <option value="followBrowser">@Loc["FollowBrowser"]</option>
                         @foreach (var culture in LocaleHelper.AvailableCultures)
@@ -37,20 +37,44 @@
                     </InputSelect>
                 </label>
                 <label>
-                    @Loc["DateFormat"]
+                    <h2>@Loc["DateFormat"]</h2>
                     <InputSelect @bind-Value="LocaleForm.DateFormat">
-                        <option
-                            value=""> @Loc["Default"] (@_dateDummy.ToString("d", CultureInfo.CurrentUICulture))
-                        </option>
+                        <option value="followLanguage"> @Loc["Default"] (@_dateDummy.ToString("d", CultureInfo.CurrentUICulture))</option>
                         @foreach (var format in LocaleHelper.DateFormats)
                         {
                             <option value="@format">@_dateDummy.ToString(format)</option>
                         }
                     </InputSelect>
                 </label>
-
-
-                <button type="submit">@Loc["SaveChanges"]</button>
+                <h2>@Loc["NumberFormat"]</h2>
+                <div class="number-format">
+                    <div class="number-preview">
+                        <h3>@Loc["NumberFormatPreview"]</h3>
+                        <span class="@(!IsValidNumberFormat ? "invalid" : "")">@NumberPreview</span>
+                    </div>
+                    <label>
+                        <h3>@Loc["DecimalSeparator"]</h3>
+                        <InputSelect @bind-Value="LocaleForm.DecimalSeparator">
+                            <option value="followLanguage">@Loc["Default"]</option>
+                            @foreach (var sep in LocaleHelper.DecimalSeparators)
+                            {
+                                <option value="@sep">@(SeparatorName(sep))</option>
+                            }
+                        </InputSelect>
+                    </label>
+                    <label>
+                        <h3>@Loc["GroupSeparator"]</h3>
+                        <InputSelect @bind-Value="LocaleForm.GroupSeparator">
+                            <option value="followLanguage">@Loc["Default"]</option>
+                            @foreach (var sep in LocaleHelper.GroupSeparators)
+                            {
+                                <option value="@sep">@(SeparatorName(sep))</option>
+                            }
+                        </InputSelect>
+                    </label>
+                </div>
+                
+                <button type="submit" disabled="@(!IsValidNumberFormat)"><Icon Name="Icons.FloppyDisk"> </Icon>@Loc["SaveChanges"]</button>
             </EditForm>
 
         </div>
@@ -61,7 +85,33 @@
     private          LocaleHelper.LocaleSettings LocaleForm { get; set; } = new();
     private          State                       State      { get; set; } = State.Loading;
     private readonly DateTime                    _dateDummy = new(2026, 5, 27, 16, 32, 0);
-    
+
+    private string NumberPreview
+    {
+        get
+        {
+            var previewCulture = (CultureInfo)CultureInfo.CurrentUICulture.Clone();
+            if (LocaleForm.DecimalSeparator is not "followLanguage")
+                previewCulture.NumberFormat.NumberDecimalSeparator = LocaleForm.DecimalSeparator;
+            if (LocaleForm.GroupSeparator is not "followLanguage")
+                previewCulture.NumberFormat.NumberGroupSeparator = LocaleForm.GroupSeparator;
+            return (1234567.89).ToString("N", previewCulture);
+        }
+    }
+
+    private bool IsValidNumberFormat =>
+        LocaleForm.DecimalSeparator == "followLanguage" || LocaleForm.GroupSeparator == "followLanguage" || LocaleForm.DecimalSeparator != LocaleForm.GroupSeparator;
+
+    private string SeparatorName(string separator) => separator switch
+    {
+        "."      => Loc["Period"],
+        ","      => Loc["Comma"],
+        "\u00A0" => Loc["Narrow no-break space"],
+        "\u0020" => Loc["Space"],
+        ""       => Loc["None"],
+        _        => separator
+    };
+
     protected override void OnInitialized()
     {
         LocaleForm = LocaleHelper.GetStoredCulture();
