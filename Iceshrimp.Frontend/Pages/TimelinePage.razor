@@ -8,9 +8,7 @@
 @using Iceshrimp.Shared.Schemas.Web
 @using Iceshrimp.Frontend.Core.Services.NoteStore
 @using Iceshrimp.Frontend.Enums
-@using Iceshrimp.Frontend.Localization
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.Extensions.Localization
 @using Microsoft.AspNetCore.Components.Sections
 @using Iceshrimp.Frontend.Components
 @using Iceshrimp.Assets.PhosphorIcons
@@ -23,11 +21,11 @@
 @inject StreamingService Streaming;
 @implements IDisposable
 
-<HeadTitle Text="@Loc["Timeline"]"/>
+<HeadTitle Text="@Loc[L.Common_Timeline]"/>
 
 <SectionContent SectionName="top-bar">
     <Icon Name="Icons.House"></Icon>
-    @Loc["Timeline"]
+    @Loc[L.Common_Timeline]
     <button class="button selector" @onclick="() => MenuRef.Toggle(MenuButton, false)" @ref="MenuButton">
         <div class="current-timeline">@switch (CurrentTimeline!.Enum)
             {
