@@ -9,22 +9,49 @@
 
 <table class="auto-table">
     <thead>
-    <th>Username</th>
+    <th>Username / Actions</th>
     <th>Status</th>
-    <th>Actions</th>
     </thead>
     <tbody>
     @foreach (var user in _users)
     {
         <tr>
-            @if (Remote)
-            {
-                <td>@@@user.Username<span class="text-dim">@@@user.Host</span></td>
-            }
-            else
-            {
-                <td>@@@user.Username</td>
-            }
+            <td>
+                @if (Remote)
+                {
+                    <span>@@@user.Username<span class="text-dim">@@@user.Host</span></span>
+                }
+                else
+                {
+                    <span>@@@user.Username</span>
+                }
+                <br/>
+                @if (user.Id == AuthUser.Id)
+                {
+                    <i>It's you!</i>
+                }
+                else
+                {
+                    <span>
+                        @if (!Remote)
+                        {
+                            <a class="fake-link" href="/admin/users/@user.Id">Manage</a>
+                            <span> | </span>
+                        }
+                        @if (!user.IsSuspended)
+                        {
+                            <a class="fake-link" onclick="suspendUser('@user.Id', event.target)">Suspend</a>
+                        }
+                        else
+                        {
+                            <a class="fake-link" onclick="unsuspendUser('@user.Id', event.target)">Unsuspend</a>
+                        }
+                        | <a class="fake-link" onclick="purgeUser('@user.Id', event.target)">Purge</a>
+                        | <a class="fake-link" onclick="deleteUser('@user.Id', event.target)">Delete</a>
+                    </span>
+                }
+            </td>
+            
             <td>
                 @{
                     var text = "Active";
@@ -36,28 +63,6 @@
                         text += ", Moderator";
                 }
                 <i>@text</i>
-            </td>
-            <td>
-                @if (user.Id == AuthUser.Id)
-                {
-                    <i>It's you!</i>
-                }
-                else
-                {
-                    if (!user.IsSuspended)
-                    {
-                        <a class="fake-link" onclick="suspendUser('@user.Id', event.target)">Suspend</a>
-                    }
-                    else
-                    {
-                        <a class="fake-link" onclick="unsuspendUser('@user.Id', event.target)">Unsuspend</a>
-                    }
-
-                    <span>
-                        | <a class="fake-link" onclick="purgeUser('@user.Id', event.target)">Purge</a>
-                        | <a class="fake-link" onclick="deleteUser('@user.Id', event.target)">Delete</a>
-                    </span>
-                }
             </td>
         </tr>
     }
