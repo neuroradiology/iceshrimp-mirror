@@ -1,0 +1,79 @@
+@page "/admin/users/{Id}"
+@using Iceshrimp.Backend.Components.Admin
+@using Iceshrimp.Backend.Core.Database.Tables
+@using Iceshrimp.Backend.Core.Middleware
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Forms
+@inject NavigationManager Nav;
+@inherits AdminComponentBase
+<AdminPageHeader Title="@_title"/>
+
+@if (_user?.Host == null && _user?.Id != AuthUser.Id)
+{
+    <EditForm FormName="edit-user" Model="Model" OnSubmit="OnSubmit">
+        <div>
+            <h3>Roles</h3>
+            <InputCheckbox @bind-Value="Model.IsModerator" id="is-moderator" style="display: inline-block;"/>
+            <label for="is-moderator">Moderator</label>
+            <br/>
+            <InputCheckbox @bind-Value="Model.IsAdmin" id="is-admin" style="display: inline-block;"/>
+            <label for="is-admin">Administrator</label>
+        </div>
+    
+        <button class="button" type="submit">Submit</button>
+    </EditForm>
+}
+else if (_user?.Id != AuthUser.Id)
+{
+    <span>This is a remote user, their account cannot be managed.</span>
+}
+else
+{
+    <span>You cannot manage your own account.</span>
+}
+
+
+@code {
+    [CascadingParameter]      public required User      AuthUser { get; set; }
+    [Parameter]               public required string    Id       { get; set; }
+    [SupplyParameterFromForm] private         UserModel Model    { get; set; } = null!;
+
+    private User?  _user;
+    private string _title = "Manage User";
+
+    private class UserModel
+    {
+        public bool   IsModerator { get; set; }
+        public bool   IsAdmin     { get; set; }
+    }
+
+    protected override void OnParametersSet()
+    {
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+        Model ??= new UserModel();
+    }
+
+    protected override async Task OnGet()
+    {
+        _user  = await Database.Users.FirstOrDefaultAsync(p => p.Id == Id)
+                 ?? throw GracefulException.RecordNotFound();
+
+        Model.IsModerator = _user.IsModerator;
+        Model.IsAdmin     = _user.IsAdmin;
+        
+        _title = $"Manage @{_user.Username}";
+    }
+
+    private async Task OnSubmit()
+    {
+        _user = await Database.Users.FirstOrDefaultAsync(p => p.Id == Id)
+                ?? throw GracefulException.RecordNotFound();
+        if (_user.Id == AuthUser.Id)
+            throw GracefulException.Forbidden("You cannot manage your own account.");
+        
+        _user.IsModerator = Model.IsModerator;
+        _user.IsAdmin     = Model.IsAdmin;
+        await Database.SaveChangesAsync();
+        Nav.NavigateTo("/admin/users");
+    }
+}
