@@ -22,7 +22,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json.Linq;
-using static Iceshrimp.Backend.Core.Extensions.SwaggerGenOptionsExtensions;
 
 namespace Iceshrimp.Backend.Controllers.Web;
 
@@ -615,7 +614,6 @@ public class AdminController(
 	[HttpPut("policy/{name}")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)]
-	[OverrideRequestBodyExample("{\n  \"enabled\": true\n}")]
 	public async Task UpdateWordRejectPolicy(string name, JsonDocument body)
 	{
 		var type = await policySvc.GetConfigurationTypeAsync(name) ??

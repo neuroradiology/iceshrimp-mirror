@@ -47,29 +47,9 @@ public static class WebApplicationExtensions
 	{
 		public IApplicationBuilder UseOpenApiWithOptions()
 		{
-			app.MapSwagger("/openapi/{documentName}.{extension:regex(^(json|ya?ml)$)}",
-			               o =>
-			               {
-				               // Workaround for https://github.com/domaindrivendev/Swashbuckle.AspNetCore/issues/3649
-				               // Switch to 3_1 when fixed
-				               o.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
-			               })
+			app.MapOpenApi("/openapi/{documentName}.{extension:regex(^(json|ya?ml)$)}")
 			   .CacheOutput(p => p.Expire(TimeSpan.FromHours(12)))
 			   .RequireCors("openapi");
-
-			app.UseSwaggerUI(options =>
-			{
-				options.DocumentTitle = "Iceshrimp API documentation";
-				options.SwaggerEndpoint("/openapi/iceshrimp.json", "Iceshrimp.NET");
-				options.SwaggerEndpoint("/openapi/federation.json", "Federation");
-				options.SwaggerEndpoint("/openapi/mastodon.json", "Mastodon");
-				options.InjectStylesheet("/css/swagger.css");
-				options.EnablePersistAuthorization();
-				options.EnableTryItOutByDefault();
-				options.DisplayRequestDuration();
-				options.DefaultModelsExpandDepth(-1);                            // Hide "Schemas" section
-				options.ConfigObject.AdditionalItems.Add("tagsSorter", "alpha"); // Sort tags alphabetically
-			});
 
 			app.MapScalarApiReference("/scalar", options =>
 			{

@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using System.Threading.RateLimiting;
 using System.Xml.Linq;
 using Iceshrimp.Backend.Core.Configuration;
@@ -16,12 +15,12 @@ using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationM
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
-using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Iceshrimp.Backend.Core.Extensions;
 
@@ -76,38 +75,68 @@ public static class ServiceExtensions
 		public void AddOpenApiWithOptions()
 		{
 			services.AddEndpointsApiExplorer();
-			services.AddSwaggerGen(options =>
+			var version = new Config.InstanceSection().Version;
+			services.AddOpenApi("iceshrimp", options =>
 			{
-				options.SupportNonNullableReferenceTypes();
+				options.ShouldInclude = description => description.ShouldInclude(options);
 
-				var version = new Config.InstanceSection().Version;
-				options.SwaggerDoc("iceshrimp", new OpenApiInfo { Title  = "Iceshrimp.NET", Version = version });
-				options.SwaggerDoc("federation", new OpenApiInfo { Title = "Federation", Version    = version });
-				options.SwaggerDoc("mastodon", new OpenApiInfo { Title   = "Mastodon", Version      = version });
+				options.AddDocumentTransformer((document, context, cancellationToken) =>
+				{
+					document.Info = new OpenApiInfo
+					{
+						Title       = "Iceshrimp.NET",
+						Version     = version,
+						Description = "API for the Iceshrimp.NET frontend and clients."
+					};
 
-				options.AddSecurityDefinition("iceshrimp",
-				                              new OpenApiSecurityScheme
-				                              {
-					                              Name   = "Authorization token",
-					                              In     = ParameterLocation.Header,
-					                              Type   = SecuritySchemeType.Http,
-					                              Scheme = "bearer"
-				                              });
-				options.AddSecurityDefinition("mastodon",
-				                              new OpenApiSecurityScheme
-				                              {
-					                              Name   = "Authorization token",
-					                              In     = ParameterLocation.Header,
-					                              Type   = SecuritySchemeType.Http,
-					                              Scheme = "bearer"
-				                              });
+					document.AddSecurityScheme("iceshrimp", new OpenApiSecurityScheme
+					{
+						Name   = "Authorization token",
+						In     = ParameterLocation.Header,
+						Type   = SecuritySchemeType.Http,
+						Scheme = "bearer",
+					});
 
-				options.AddFilters();
+					return Task.CompletedTask;
+				});
+			});
+			services.AddOpenApi("federation", options =>
+			{
+				options.ShouldInclude = description => description.ShouldInclude(options);
 
-				// Include XML comments from Iceshrimp.Backend
-				options.IncludeXmlComments(Assembly.GetExecutingAssembly(), true);
-				// Include XML comments from Iceshrimp.Shared
-				options.IncludeXmlComments(typeof(AuthResponse).Assembly);
+				options.AddDocumentTransformer((document, context, cancellationToken) =>
+				{
+					document.Info = new OpenApiInfo
+					{
+						Title = "Federation", Version = version, Description = "ActivityPub endpoints."
+					};
+
+					return Task.CompletedTask;
+				});
+			});
+			services.AddOpenApi("mastodon", options =>
+			{
+				options.ShouldInclude = description => description.ShouldInclude(options);
+
+				options.AddDocumentTransformer((document, context, cancellationToken) =>
+				{
+					document.Info = new OpenApiInfo
+					{
+						Title       = "Mastodon",
+						Version     = version,
+						Description = "API for Mastodon clients with Akkoma and Iceshrimp.NET extensions."
+					};
+
+					document.AddSecurityScheme("mastodon", new OpenApiSecurityScheme
+					{
+						Name   = "Authorization token",
+						In     = ParameterLocation.Header,
+						Type   = SecuritySchemeType.Http,
+						Scheme = "bearer",
+					});
+
+					return Task.CompletedTask;
+				});
 			});
 		}
 
