@@ -164,7 +164,6 @@ public class UserController(
 	/// Bite user
 	/// </summary>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot bite yourself.</response>
 	[HttpPost("{id}/bite")]
 	[Authenticate]
 	[Authorize]
@@ -186,7 +185,6 @@ public class UserController(
 	/// Block user
 	/// </summary>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot block yourself.</response>
 	[HttpPost("{id}/block")]
 	[Authenticate]
 	[Authorize]
@@ -212,7 +210,6 @@ public class UserController(
 	/// Unblock user
 	/// </summary>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot unblock yourself.</response>
 	[HttpPost("{id}/unblock")]
 	[Authenticate]
 	[Authorize]
@@ -239,7 +236,6 @@ public class UserController(
 	/// </summary>
 	/// <param name="id">The user's ID</param>
 	/// <param name="request">Report details</param>
-	/// <response code="400">You cannot report yourself.</response>
 	[HttpPost("{id}/report")]
 	[Authenticate]
 	[Authorize]
@@ -288,7 +284,6 @@ public class UserController(
 	/// Follow user
 	/// </summary>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot follow yourself.</response>
 	[HttpPost("{id}/follow")]
 	[Authenticate]
 	[Authorize]
@@ -346,7 +341,6 @@ public class UserController(
 	/// Unmute user
 	/// </summary>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot unmute yourself.</response>
 	[HttpPost("{id}/unmute")]
 	[Authenticate]
 	[Authorize]
@@ -372,7 +366,6 @@ public class UserController(
 	/// Mute user's renotes
 	/// </summary>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot mute your own renotes.</response>
 	[HttpPost("{id}/mute-renotes")]
 	[Authenticate]
 	[Authorize]
@@ -398,7 +391,6 @@ public class UserController(
 	/// Unmute user's renotes
 	/// </summary>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot unmute your own renotes.</response>
 	[HttpPost("{id}/unmute-renotes")]
 	[Authenticate]
 	[Authorize]
@@ -450,7 +442,6 @@ public class UserController(
 	/// </summary>
 	/// <remarks>Remove a user from your followers list.</remarks>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot unfollow yourself.</response>
 	[HttpPost("{id}/remove_from_followers")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)]
@@ -474,7 +465,6 @@ public class UserController(
 	/// Unfollow user
 	/// </summary>
 	/// <param name="id">The user's ID</param>
-	/// <response code="400">You cannot unfollow yourself.</response>
 	[HttpPost("{id}/unfollow")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)]

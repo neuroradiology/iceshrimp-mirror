@@ -32,7 +32,6 @@ namespace Iceshrimp.Backend.Controllers.Web;
 /// <para>Relays are a tool built on ActivityPub that allow instances to "increase" their federation by following a <c>@relay.actor</c> user which silently renotes every public note from instances that follow the same relay.</para>
 /// <para>Cron tasks are background tasks that run on a consistent schedule.</para>
 /// <para>Policies are Iceshrimp.NET's message rewrite facility. They allow instance admins to modify incoming notes as they are federated. When working with policies, first list the policies, then get the configuration for the policy you want, then finally set the policy based on the configuration structure you got previously.</para>
-/// <para>Requires role: <b>Admin</b></para>
 /// </summary>
 [Authenticate]
 [Authorize("role:admin")]
@@ -104,7 +103,6 @@ public class AdminController(
 	/// </remarks>
 	/// <param name="id">The user's ID</param>
 	/// <param name="request">Reset password request</param>
-	/// <response code="400">Password must be at least 8 characters long</response>
 	[HttpPost("users/{id}/reset-password")]
 	[Produces(MediaTypeNames.Application.Json)]
 	[Consumes(MediaTypeNames.Application.Json)]
@@ -151,7 +149,6 @@ public class AdminController(
 	/// <remarks>Returns the list of instances which are allowed to federate.</remarks>
 	/// <param name="limit">Pagination limit</param>
 	/// <param name="offset">Pagination offset</param>
-	/// <response code="400">Federation mode is set to blocklist.</response>
 	[HttpGet("instances/allowed")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest)]
@@ -175,7 +172,6 @@ public class AdminController(
 	/// <remarks>Returns the list of instances which are blocked from federating and the block reasons.</remarks>
 	/// <param name="limit">Pagination limit</param>
 	/// <param name="offset">Pagination offset</param>
-	/// <response code="400">Federation mode is set to allowlist.</response>
 	[HttpGet("instances/blocked")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest)]
@@ -200,7 +196,6 @@ public class AdminController(
 	/// Import a list of instances that are allowed to federate.
 	/// </remarks>
 	/// <param name="file">CSV or JSON allow list file</param>
-	/// <response code="400">Federation mode is set to blocklist.</response>
 	[HttpPost("instances/allowed/import")]
 	[ProducesResults(HttpStatusCode.Accepted)]
 	[ProducesErrors(HttpStatusCode.BadRequest)]
@@ -245,7 +240,6 @@ public class AdminController(
 	/// Import a list of instances that are not allowed to federate.
 	/// </remarks>
 	/// <param name="file">CSV or JSON block list file</param>
-	/// <response code="400">Federation mode is set to allowlist.</response>
 	[HttpPost("instances/blocked/import")]
 	[ProducesResults(HttpStatusCode.Accepted)]
 	[ProducesErrors(HttpStatusCode.BadRequest)]
@@ -291,7 +285,6 @@ public class AdminController(
 	/// </remarks>
 	/// <param name="host" example="example.org">Instance domain name</param>
 	/// <param name="imported">Imported flag</param>
-	/// <response code="400">Federation mode is set to blocklist.</response>
 	[HttpPost("instances/{host}/allow")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest)]
@@ -325,7 +318,6 @@ public class AdminController(
 	/// <param name="host" example="example.org">Instance domain name</param>
 	/// <param name="imported">Imported flag</param>
 	/// <param name="reason">Reason for the block</param>
-	/// <response code="400">Federation mode is set to allowlist.</response>
 	[HttpPost("instances/{host}/block")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest)]

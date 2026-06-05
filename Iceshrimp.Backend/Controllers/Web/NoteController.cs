@@ -50,7 +50,6 @@ public class NoteController(
 	/// </summary>
 	/// <param name="id">The note's ID</param>
 	/// <response code="200">Note</response>
-	/// <response code="404">Not Found or not visible to the user</response>
 	[HttpGet("{id}")]
 	[Authenticate]
 	[ProducesResults(HttpStatusCode.OK)]

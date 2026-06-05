@@ -16,8 +16,7 @@ using Microsoft.Extensions.Options;
 namespace Iceshrimp.Backend.Controllers.Web;
 
 /// <summary>
-/// <para>Operations for performing actions required for instance moderation.</para>
-/// <para>Requires role: <b>Moderator</b></para>
+/// Operations for performing actions required for instance moderation.
 /// </summary>
 [Authenticate]
 [Authorize("role:moderator")]
@@ -186,7 +185,6 @@ public class ModerationController(
 	/// <remarks>Forward report of a <b>remote</b> user to the staff of their instance.</remarks>
 	/// <param name="id">The report's ID</param>
 	/// <param name="request">Forward report request</param>
-	/// <response code="400">Cannot forward report to local instance</response>
 	[HttpPost("reports/{id}/forward")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)]

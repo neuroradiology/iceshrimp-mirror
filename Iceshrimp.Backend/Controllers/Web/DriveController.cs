@@ -291,7 +291,6 @@ public class DriveController(
 	/// </summary>
 	/// <remarks>Delete a file from the user's Drive.</remarks>
 	/// <param name="id">The Drive file's ID</param>
-	/// <response code="422">Unable to delete file</response>
 	[HttpDelete("{id}")]
 	[Authenticate]
 	[Authorize]
@@ -370,8 +369,6 @@ public class DriveController(
 	/// <remarks>Creates a folder in the user's Drive.</remarks>
 	/// <param name="request">Drive folder request</param>
 	/// <response code="200">New Drive folder</response>
-	/// <response code="400">Folder name cannot be empty</response>
-	/// <response code="409">A folder with this name already exists</response>
 	[HttpPost("folder")]
 	[Authenticate]
 	[Authorize]
@@ -492,8 +489,6 @@ public class DriveController(
 	/// <param name="id">The Drive folder's ID</param>
 	/// <param name="name">New name</param>
 	/// <response code="200">Drive folder</response>
-	/// <response code="400">Folder name cannot be empty</response>
-	/// <response code="409">A folder with this name already exists</response>
 	[HttpPut("folder/{id}")]
 	[Authenticate]
 	[Authorize]
@@ -529,8 +524,6 @@ public class DriveController(
 	/// </summary>
 	/// <remarks>Delete a folder from the user's Drive.</remarks>
 	/// <param name="id">The Drive folder's ID</param>
-	/// <response code="400">Cannot delete root folder</response>
-	/// <response code="409">Cannot delete a non-empty folder</response>
 	[HttpDelete("folder/{id}")]
 	[Authenticate]
 	[Authorize]
@@ -566,8 +559,6 @@ public class DriveController(
 	/// <param name="id">The Drive file's ID</param>
 	/// <param name="request">Move folder request</param>
 	/// <response code="200">Drive folder</response>
-	/// <response code="400">Cannot move a folder into itself</response>
-	/// <response code="409">A folder with this name already exists in the new parent folder</response>
 	[HttpPost("folder/{id}/move")]
 	[Authenticate]
 	[Authorize]

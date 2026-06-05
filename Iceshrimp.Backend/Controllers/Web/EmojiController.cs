@@ -63,10 +63,7 @@ public class EmojiController(
 	/// <summary>
 	/// Search remote emojis
 	/// </summary>
-	/// <remarks>
-	/// <para>Returns a paginated list of remote emojis matching the search.</para>
-	/// <para>Requires role: <b>Moderator</b></para>
-	/// </remarks>
+	/// <remarks>Returns a paginated list of remote emojis matching the search.</remarks>
 	/// <param name="name">Name search</param>
 	/// <param name="host">Instance domain name search</param>
 	/// <param name="pq">Pagination query</param>
@@ -171,11 +168,9 @@ public class EmojiController(
 	/// <summary>
 	/// Upload emoji
 	/// </summary>
-	/// <remarks>Requires role: <b>Moderator</b></remarks>
 	/// <param name="file">Image file</param>
 	/// <param name="name">Emoji name</param>
 	/// <response code="200">Emoji</response>
-	/// <response code="409">An emoji with that name already exists</response>
 	[HttpPost]
 	[Authorize("role:moderator")]
 	[ProducesResults(HttpStatusCode.OK)]
@@ -201,14 +196,10 @@ public class EmojiController(
 	/// <summary>
 	/// Clone remote emoji
 	/// </summary>
-	/// <remarks>
-	/// <para>Create a <b>local</b> copy of a <b>remote</b> emoji.</para>
-	/// <para>Requires role: <b>Moderator</b></para>
-	/// </remarks>
+	/// <remarks>Create a <b>local</b> copy of a <b>remote</b> emoji.</remarks>
 	/// <param name="name">Emoji name</param>
 	/// <param name="host">Instance domain name</param>
 	/// <response code="200">Emoji</response>
-	/// <response code="409">An emoji with that name already exists</response>
 	[HttpPost("clone/{name}@{host}")]
 	[Authorize("role:moderator")]
 	[ProducesResults(HttpStatusCode.OK)]
@@ -238,10 +229,7 @@ public class EmojiController(
 	/// <summary>
 	/// Import emoji pack
 	/// </summary>
-	/// <remarks>
-	/// <para>Import a Misskey-style emoji pack. This operation may take a while to return as it is not run in the background. Receiving a timeout response does not mean the operation is canceled.</para>
-	/// <para>Requires role: <b>Moderator</b></para>
-	/// </remarks>
+	/// <remarks>Import a Misskey-style emoji pack. This operation may take a while to return as it is not run in the background. Receiving a timeout response does not mean the operation is canceled.</remarks>
 	/// <param name="file">Emoji pack ZIP file</param>
 	/// <response code="202">Import started</response>
 	[HttpPost("import")]
@@ -258,7 +246,6 @@ public class EmojiController(
 	/// <summary>
 	/// Update emoji
 	/// </summary>
-	/// <remarks>Requires role: <b>Moderator</b></remarks>
 	/// <param name="id">The emoji's ID</param>
 	/// <param name="request">Update emoji request. Fields that are not present are not updated. Fields that are empty are reset.</param>
 	/// <response code="200">Updated emoji</response>
@@ -289,7 +276,6 @@ public class EmojiController(
 	/// <summary>
 	/// Delete emoji
 	/// </summary>
-	/// <remarks>Requires role: <b>Moderator</b></remarks>
 	/// <param name="id">The emoji's ID</param>
 	[HttpDelete("{id}")]
 	[Authorize("role:moderator")]
@@ -305,7 +291,6 @@ public class EmojiController(
 	/// </summary>
 	/// <remarks>
 	/// <para>Update a group of emojis at once.</para>
-	/// <para>Requires role: <b>Moderator</b></para>
 	/// </remarks>
 	/// <param name="request">Batch update emoji request. Fields that are not present are not updated. Fields that are empty are reset.</param>
 	/// <response code="200">List of updated emoji</response>

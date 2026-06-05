@@ -51,7 +51,6 @@ public class AuthController(DatabaseContext db, UserService userSvc, UserRendere
 	/// <remarks>Log in and request a new token.</remarks>
 	/// <param name="request">Authentication request</param>
 	/// <response code="200">New authentication status</response>
-	/// <response code="403">Invalid username or password</response>
 	[HttpPost("login")]
 	[HideRequestDuration]
 	[EnableRateLimiting("auth")]
@@ -117,8 +116,6 @@ public class AuthController(DatabaseContext db, UserService userSvc, UserRendere
 	/// <remarks>Authenticate a session that has its <c>status</c> as <c>two_factor</c>.</remarks>
 	/// <param name="request">Two-factor authentication request</param>
 	/// <response code="200">New authentication status</response>
-	/// <response code="400">Two-factor authentication is disabled</response>
-	/// <response code="403">Two-factor authentication code is invalid</response>
 	[HttpPost("2fa")]
 	[Authenticate(AllowInactive = true)]
 	[Authorize(AllowInactive = true)]

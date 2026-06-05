@@ -92,7 +92,6 @@ public class InstanceController(
 	/// <summary>
 	/// Create rule
 	/// </summary>
-	/// <remarks>Requires role: <b>Admin</b></remarks>
 	/// <param name="request">Create rule request</param>
 	/// <response code="200">New rule</response>
 	[HttpPost("rules")]
@@ -109,7 +108,6 @@ public class InstanceController(
 	/// <summary>
 	/// Update rule
 	/// </summary>
-	/// <remarks>Requires role: <b>Admin</b></remarks>
 	/// <param name="id">The rule's ID</param>
 	/// <param name="request">Update rule request. Fields that are not present are not updated. Fields that are empty are reset.</param>
 	/// <response code="200">Updated rule</response>
@@ -139,7 +137,6 @@ public class InstanceController(
 	/// <summary>
 	/// Delete rule
 	/// </summary>
-	/// <remarks>Requires role: <b>Admin</b></remarks>
 	/// <param name="id">The rule's ID</param>
 	[HttpDelete("rules/{id}")]
 	[Authenticate]

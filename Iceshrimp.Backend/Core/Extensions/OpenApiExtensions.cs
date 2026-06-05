@@ -225,6 +225,21 @@ internal class AuthorizeCheckTransformer : IOpenApiDocumentTransformer,  IOpenAp
             && authenticateAttribute is { AdminRole: false, ModeratorRole: false, Scopes.Length: 0 })
             return Task.CompletedTask;
 
+        var scopes = authorizeAttribute.Scopes.Concat(authenticateAttribute.Scopes)
+                                       .Distinct()
+                                       .Select(s => $"`{s}`")
+                                       .ToList();
+
+        var description = operation.Description ?? "";
+        if (authorizeAttribute.AdminRole || authenticateAttribute.AdminRole)
+            description += "\n\nRequires role: *Admin*";
+        else if (authorizeAttribute.ModeratorRole || authenticateAttribute.ModeratorRole)
+            description += "\n\nRequires role: *Moderator*";
+        else if (scopes.Count != 0)
+            description += "\n\nRequires scopes: " + string.Join(", ", scopes);
+
+        operation.Description = description.Trim();
+
         operation.Responses.Remove("403");
         operation.Responses.Add("403", Ref403);
 

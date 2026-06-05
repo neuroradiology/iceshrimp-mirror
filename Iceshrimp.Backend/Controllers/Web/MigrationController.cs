@@ -59,7 +59,6 @@ public class MigrationController(
 	/// </summary>
 	/// <remarks>Add an alias of an old account so that it can migrate to this account. Do this <b>BEFORE</b> migrating from the old account.</remarks>
 	/// <param name="rq">Either the user ID or user URI of the old account</param>
-	/// <response code="400">You cannot add an alias to yourself</response>
 	[HttpPost("aliases")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)]
@@ -107,7 +106,6 @@ public class MigrationController(
 	/// </summary>
 	/// <remarks>Migrate the current account to a new account. Do this <b>AFTER</b> the current account is added as an alias on the new account.</remarks>
 	/// <param name="rq">Either the user ID or user URI of the new account</param>
-	/// <response code="400"></response>
 	[HttpPost("move")]
 	[ProducesResults(HttpStatusCode.OK)]
 	[ProducesErrors(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)]
