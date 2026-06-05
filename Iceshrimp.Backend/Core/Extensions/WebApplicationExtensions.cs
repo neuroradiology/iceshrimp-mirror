@@ -58,7 +58,6 @@ public static class WebApplicationExtensions
 				       .AddDocument("federation", "Federation")
 				       .AddDocument("mastodon", "Mastodon")
 				       .WithOpenApiRoutePattern("/openapi/{documentName}.json")
-				       .HideModels()
 				       .EnablePersistentAuthentication()
 				       .DisableAgent()
 				       .WithCustomCss("""

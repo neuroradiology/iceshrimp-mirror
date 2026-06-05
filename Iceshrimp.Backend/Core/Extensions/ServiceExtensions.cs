@@ -78,8 +78,6 @@ public static class ServiceExtensions
 			var version = new Config.InstanceSection().Version;
 			services.AddOpenApi("iceshrimp", options =>
 			{
-				options.ShouldInclude = description => description.ShouldInclude(options);
-
 				options.AddDocumentTransformer((document, context, cancellationToken) =>
 				{
 					document.Info = new OpenApiInfo
@@ -89,21 +87,12 @@ public static class ServiceExtensions
 						Description = "API for the Iceshrimp.NET frontend and clients."
 					};
 
-					document.AddSecurityScheme("iceshrimp", new OpenApiSecurityScheme
-					{
-						Name   = "Authorization token",
-						In     = ParameterLocation.Header,
-						Type   = SecuritySchemeType.Http,
-						Scheme = "bearer",
-					});
-
 					return Task.CompletedTask;
 				});
+				options.AddFilters();
 			});
 			services.AddOpenApi("federation", options =>
 			{
-				options.ShouldInclude = description => description.ShouldInclude(options);
-
 				options.AddDocumentTransformer((document, context, cancellationToken) =>
 				{
 					document.Info = new OpenApiInfo
@@ -113,11 +102,10 @@ public static class ServiceExtensions
 
 					return Task.CompletedTask;
 				});
+				options.AddFilters();
 			});
 			services.AddOpenApi("mastodon", options =>
 			{
-				options.ShouldInclude = description => description.ShouldInclude(options);
-
 				options.AddDocumentTransformer((document, context, cancellationToken) =>
 				{
 					document.Info = new OpenApiInfo
@@ -127,16 +115,9 @@ public static class ServiceExtensions
 						Description = "API for Mastodon clients with Akkoma and Iceshrimp.NET extensions."
 					};
 
-					document.AddSecurityScheme("mastodon", new OpenApiSecurityScheme
-					{
-						Name   = "Authorization token",
-						In     = ParameterLocation.Header,
-						Type   = SecuritySchemeType.Http,
-						Scheme = "bearer",
-					});
-
 					return Task.CompletedTask;
 				});
+				options.AddFilters();
 			});
 		}
 
