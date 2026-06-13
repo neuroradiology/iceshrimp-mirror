@@ -25,8 +25,8 @@ public class AdminController() : ControllerBase
 {
     [HttpGet("/api/v1/pleroma/admin/need_reboot")]
     [ProducesResults(HttpStatusCode.OK)]
-    public PleromaNeedsRebootEntity NeedsReboot()
+    public PleromaNeedRebootEntity NeedReboot()
     {
-        return new PleromaNeedsRebootEntity();
+        return new PleromaNeedRebootEntity();
     }
 }
