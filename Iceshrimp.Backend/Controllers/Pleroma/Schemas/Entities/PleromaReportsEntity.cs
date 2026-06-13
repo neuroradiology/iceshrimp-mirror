@@ -18,5 +18,5 @@ public class PleromaReportEntity
 	[J("statuses")]   public required IEnumerable<StatusEntity> Statuses  { get; set; }
 	[J("content")]    public required string                    Content   { get; set; }
 	[J("state")]      public required string                    State     { get; set; }
-	[J("notes")]      public required List<string>              Notes     { get; set; } = [];
+	[J("notes")]      public          List<string>              Notes     { get; set; } = [];
 }
