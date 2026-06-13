@@ -4,6 +4,7 @@ using Iceshrimp.Backend.Controllers.Mastodon.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Controllers.Mastodon.Renderers;
+using Iceshrimp.Backend.Controllers.Pleroma.Schemas;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Middleware;
@@ -24,17 +25,33 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
 {
     [HttpGet("/api/v1/pleroma/admin/reports")]
     [ProducesResults(HttpStatusCode.OK)]
-    public async Task<PleromaReportsEntity> GetReports()
+    public async Task<PleromaReportsEntity> GetReports(ModerationSchemas.ReportsListRequest request)
     {
         var user = HttpContext.GetUserOrFail();
 
-        var reports = await db.Reports
-                              .Include(p => p.TargetUser)
-                              .Include(p => p.Reporter)
-                              .Include(p => p.Notes)
-                              .IncludeCommonProperties()
-                              .ToListAsync();
+        if (request.State is "closed")
+            request.State = "resolved";
 
+        var reports = db.Reports
+                        .Include(p => p.TargetUser)
+                        .Include(p => p.Reporter)
+                        .Include(p => p.Notes)
+                        .IncludeCommonProperties();
+
+        if (request.State == "resolved")
+            reports = reports.Where(p => p.Resolved == true);
+
+        if (request.State == "open")
+            reports = reports.Where(p => p.Resolved == false);
+
+        if (request.Page != null)
+            reports = reports.Skip((int)(request.PageSize * request.Page));
+
+        reports = reports.Take(request.PageSize);
+            
+        if (request.Limit != null)
+            reports = reports.Take((int)request.Limit);
+        
         var accounts = reports
                          .Select(p => p.TargetUser)
                          .ToList();
@@ -53,7 +70,7 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
 
         return new PleromaReportsEntity
         {
-            Total = reports.Count,
+            Total = await reports.CountAsync(),
             Reports = reports.Select(p => new PleromaReportEntity
                                  {
                                      Id        = p.Id,
