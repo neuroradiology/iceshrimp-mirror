@@ -241,6 +241,16 @@ public static class QueryableExtensions
 
 			return Paginate(query, pq, attr.DefaultLimit, attr.MaxLimit);
 		}
+		
+		public IQueryable<T> Paginate(
+			PleromaPaginationQuery pq
+		)
+		{
+			query = query.Skip(pq.PageSize * (pq.Page - 1));
+			query = query.Take(pq.PageSize);
+
+			return query;
+		}
 
 		public IQueryable<EntityWrapper<TResult>> Wrap<TResult>(
 			Expression<Func<T, TResult>> predicate

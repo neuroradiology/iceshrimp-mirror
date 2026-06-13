@@ -5,6 +5,7 @@ using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Controllers.Mastodon.Renderers;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas;
+using Iceshrimp.Backend.Controllers.Shared.Schemas;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Middleware;
@@ -25,49 +26,26 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
 {
     [HttpGet("/api/v1/pleroma/admin/reports")]
     [ProducesResults(HttpStatusCode.OK)]
-    public async Task<PleromaReportsEntity> GetReports(ModerationSchemas.ReportsListRequest request)
+    public async Task<PleromaReportsEntity> GetReports(ModerationSchemas.PleromaReportsListRequest request, PleromaPaginationQuery pq)
     {
         var user = HttpContext.GetUserOrFail();
 
         if (request.State is "closed")
             request.State = "resolved";
 
-        var pgReports = db.Reports
-                        .Include(p => p.TargetUser)
-                        .Include(p => p.Reporter)
-                        .Include(p => p.Notes)
-                        .IncludeCommonProperties();
-
-        if (request.State == "resolved")
-            pgReports = pgReports.Where(p => p.Resolved == true);
-
-        if (request.State == "open")
-            pgReports = pgReports.Where(p => p.Resolved == false);
-
-        if (request.Page != null)
-            pgReports = pgReports.Skip((int)(request.PageSize * (request.Page - 1)));
-
-        pgReports = pgReports.Take(request.PageSize);
-            
-        if (request.Limit != null)
-            pgReports = pgReports.Take((int)request.Limit);
-
-        var reports = await pgReports.ToListAsync();
+        var reports = await db.Reports
+                        .IncludeCommonProperties()
+                        .Where(p => request.State != "resolved" || p.Resolved == true)
+                        .Where(p => request.State != "open"     || p.Resolved == false)
+                        .Paginate(pq)
+                        .Take(request.Limit)
+                        .ToListAsync();
         
-        var accounts = reports
-                         .Select(p => p.TargetUser)
-                         .ToList();
-
-        var actors = reports
-                     .Select(p => p.Reporter)
-                     .ToList();
-
+        var accounts = reports.Select(p => p.TargetUser).ToList();
+        var actors   = reports.Select(p => p.Reporter).ToList();
         var renderedUsers = await userRenderer.RenderManyAsync(accounts.Concat(actors), user).ToListAsync();
 
-        var statuses = reports
-                       .Select(p => p.Notes)
-                       .First();
-
+        var statuses = reports.Select(p => p.Notes).First();
         var renderedStatuses = await noteRenderer.RenderManyAsync(statuses, user);
 
         return new PleromaReportsEntity
