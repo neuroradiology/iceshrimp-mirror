@@ -7,4 +7,5 @@ namespace Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 public class PleromaUserExtensions
 {
     [J("favicon")]      public required string Favicon     { get; set; }
+    [J("is_moderator")] public required bool   IsModerator { get; set; }
 }
