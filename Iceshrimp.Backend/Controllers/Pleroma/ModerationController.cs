@@ -54,9 +54,7 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
         return new PleromaReportsEntity
         {
             Total = reports.Count,
-            Reports = reports.Select(p =>
-                             {
-                                 return new PleromaReportEntity
+            Reports = reports.Select(p => new PleromaReportEntity
                                  {
                                      Id        = p.Id,
                                      CreatedAt = p.CreatedAt,
@@ -65,8 +63,8 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
                                      Statuses  = renderedStatuses.Where(m => p.Notes.Select(u => u.Id).Contains(m.Id)),
                                      Content   = p.Comment,
                                      State     = p.Resolved ? "resolved" : "open"
-                                 };
-                             })
+                                 }
+                             )
                              .ToList()
         };
     }
