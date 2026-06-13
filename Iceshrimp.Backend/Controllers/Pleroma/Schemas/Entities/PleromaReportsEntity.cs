@@ -11,11 +11,12 @@ public class PleromaReportsEntity
 
 public class PleromaReportEntity
 {
-	[J("id")]         public required string   Id        { get; set; }
-	[J("created_at")] public required DateTime CreatedAt { get; set; }
+	[J("id")]         public required string                    Id        { get; set; }
+	[J("created_at")] public required DateTime                  CreatedAt { get; set; }
 	[J("account")]    public required AccountEntity             Account   { get; set; }
 	[J("actor")]      public required AccountEntity             Actor     { get; set; }
 	[J("statuses")]   public required IEnumerable<StatusEntity> Statuses  { get; set; }
 	[J("content")]    public required string                    Content   { get; set; }
 	[J("state")]      public required string                    State     { get; set; }
+	[J("notes")]      public required List<string>              Notes     { get; set; } = [];
 }
