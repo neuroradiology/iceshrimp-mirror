@@ -6,7 +6,7 @@ namespace Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 public class PleromaReportsEntity
 {
 	[J("total")]   public required int                             Total   { get; set; }
-	[J("reports")] public required List<Task<PleromaReportEntity>> Reports { get; set; }
+	[J("reports")] public required List<PleromaReportEntity> Reports { get; set; }
 }
 
 public class PleromaReportEntity
