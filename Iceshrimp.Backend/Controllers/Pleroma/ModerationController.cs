@@ -68,4 +68,32 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
                              .ToList()
         };
     }
+
+    [HttpPatch("/api/v1/pleroma/admin/reports")]
+    [ProducesResults(HttpStatusCode.NoContent)]
+    public async Task UpdateReports(PleromaReportsEntity reportsEntity)
+    {
+        var reportIds = reportsEntity.Reports
+                                     .Select(p => p.Id)
+                                     .ToList();
+        
+        var dbReports = await db.Reports
+                                .Where(p => reportIds.Contains(p.Id))
+                                .ToListAsync();
+
+        foreach (var report in reportsEntity.Reports)
+        {
+            var dbReport = dbReports.FirstOrDefault(p => p.Id == report.Id) 
+                           ?? throw GracefulException.RecordNotFound();
+
+            if (report.State is "closed" or "resolved")
+                dbReport.Resolved = true;
+            if (report.State is "open")
+                dbReport.Resolved = false;
+        }
+        
+        await db.SaveChangesAsync();
+
+        Response.StatusCode = 204;
+    }
 }
