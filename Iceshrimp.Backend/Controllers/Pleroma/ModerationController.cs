@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Iceshrimp.Backend.Controllers.Pleroma;
 
 [MastodonApiController]
+[Authenticate]
 [Authorize("role:moderator")]
 [EnableCors("mastodon")]
 [EnableRateLimiting("sliding")]
