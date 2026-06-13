@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Mime;
-using Iceshrimp.Backend.Controllers.Mastodon.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Controllers.Mastodon.Renderers;
+using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas;
 using Iceshrimp.Backend.Controllers.Shared.Schemas;
 using Iceshrimp.Backend.Core.Database;
@@ -16,7 +16,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Iceshrimp.Backend.Controllers.Pleroma;
 
-[MastodonApiController]
+[PleromaApiController]
 [Authenticate]
 [Authorize("role:moderator")]
 [EnableCors("mastodon")]

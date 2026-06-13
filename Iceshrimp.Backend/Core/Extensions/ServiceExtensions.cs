@@ -84,6 +84,7 @@ public static class ServiceExtensions
 				options.SwaggerDoc("iceshrimp", new OpenApiInfo { Title  = "Iceshrimp.NET", Version = version });
 				options.SwaggerDoc("federation", new OpenApiInfo { Title = "Federation", Version    = version });
 				options.SwaggerDoc("mastodon", new OpenApiInfo { Title   = "Mastodon", Version      = version });
+				options.SwaggerDoc("pleroma", new OpenApiInfo { Title   = "Pleroma", Version      = version });
 
 				options.AddSecurityDefinition("iceshrimp",
 				                              new OpenApiSecurityScheme

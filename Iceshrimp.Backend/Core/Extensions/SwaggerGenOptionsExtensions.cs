@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Iceshrimp.Backend.Controllers.Federation.Attributes;
 using Iceshrimp.Backend.Controllers.Mastodon.Attributes;
 using Iceshrimp.Backend.Controllers.Mastodon.Schemas;
+using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Attributes;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Core.Middleware;
 using Iceshrimp.Shared.Schemas.Web;
@@ -44,9 +45,14 @@ public static class SwaggerGenOptionsExtensions
 		                                       .OfType<FederationApiControllerAttribute>()
 		                                       .Any();
 
+		var isPleromaController = methodInfo.DeclaringType.GetCustomAttributes(true)
+		                                    .OfType<PleromaApiControllerAttribute>()
+		                                    .Any();
+
 		return docName switch
 		{
-			"mastodon" when isMastodonController                              => true,
+			"mastodon" when isMastodonController && !isPleromaController      => true,
+			"pleroma" when isPleromaController && isMastodonController        => true,
 			"federation" when isFederationController                          => true,
 			"iceshrimp" when !isMastodonController && !isFederationController => true,
 			_                                                                 => false

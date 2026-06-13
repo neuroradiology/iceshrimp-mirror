@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Mime;
-using Iceshrimp.Backend.Controllers.Mastodon.Attributes;
+using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Microsoft.AspNetCore.Cors;
@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Iceshrimp.Backend.Controllers.Pleroma;
 
-[MastodonApiController]
+[PleromaApiController]
 [EnableCors("mastodon")]
 [EnableRateLimiting("sliding")]
 [Produces(MediaTypeNames.Application.Json)]

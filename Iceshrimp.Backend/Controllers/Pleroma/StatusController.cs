@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Mime;
 using System.Text.RegularExpressions;
-using Iceshrimp.Backend.Controllers.Mastodon.Attributes;
 using Iceshrimp.Backend.Controllers.Mastodon.Renderers;
 using Iceshrimp.Backend.Controllers.Mastodon.Schemas;
 using Iceshrimp.Backend.Controllers.Mastodon.Schemas.Entities;
+using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Attributes;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
@@ -19,7 +19,7 @@ using Microsoft.Extensions.Options;
 
 namespace Iceshrimp.Backend.Controllers.Pleroma;
 
-[MastodonApiController]
+[PleromaApiController]
 [Route("/api/v1/pleroma/statuses")]
 [Authenticate]
 [EnableCors("mastodon")]

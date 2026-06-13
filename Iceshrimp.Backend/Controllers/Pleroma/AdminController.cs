@@ -1,15 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Mime;
-using Iceshrimp.Backend.Controllers.Mastodon.Renderers;
-using Iceshrimp.Backend.Controllers.Mastodon.Attributes;
-using Iceshrimp.Backend.Controllers.Mastodon.Schemas.Entities;
+using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas;
 using Iceshrimp.Backend.Controllers.Shared.Schemas;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
+using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Middleware;
 using Microsoft.AspNetCore.Cors;
@@ -20,7 +19,7 @@ using Microsoft.Extensions.Options;
 
 namespace Iceshrimp.Backend.Controllers.Pleroma;
 
-[MastodonApiController]
+[PleromaApiController]
 [Authenticate]
 [Authorize("role:admin")]
 [EnableCors("mastodon")]
@@ -28,15 +27,34 @@ namespace Iceshrimp.Backend.Controllers.Pleroma;
 [Produces(MediaTypeNames.Application.Json)]
 public class AdminController(
     DatabaseContext db,
-    UserRenderer userRenderer,
     IOptions<Config.InstanceSection> config
 ) : ControllerBase
 {
+    private PleromaAdminUserEntity RenderAdminUser(User user)
+    {
+        return new PleromaAdminUserEntity
+        {
+            Id          = user.Id,
+            Nickname    = user.Username + (user.Host != null ? $"@{user.Host}" : ""),
+            DisplayName = user.DisplayName ?? "",
+            IsActive    = !user.IsSuspended,
+            Local       = user.Host == null,
+            Avatar      = user.GetAvatarUrl(config.Value),
+            Roles       = new PleromaAdminUserRolesEntity { Admin = user.IsAdmin, Moderator = user.IsModerator },
+            ActorType   = user.IsBot ? "Service" : "Person"
+        };
+    }
+
+    private List<PleromaAdminUserEntity> RenderManyAdminUsers(List<User> users)
+    {
+        return users.Select(RenderAdminUser).ToList();
+    }
+    
     [HttpGet("/api/v1/pleroma/admin/need_reboot")]
     [ProducesResults(HttpStatusCode.OK)]
-    public PleromaNeedRebootEntity NeedReboot()
+    public PleromaAdminNeedRebootEntity NeedReboot()
     {
-        return new PleromaNeedRebootEntity();
+        return new PleromaAdminNeedRebootEntity();
     }
 
     [SuppressMessage("ReSharper", "EntityFramework.UnsupportedServerSideFunctionCall",
@@ -66,42 +84,39 @@ public class AdminController(
         {
             PageSize = pq.PageSize,
             Count    = users.Count,
-            Users = users.Select(p => new PleromaAdminUserEntity
-            {
-                IsActive    = !p.IsSuspended,
-                Id          = p.Id,
-                Nickname    = p.Username + (p.Host != null ? $"@{p.Host}" : ""),
-                Roles = new PleromaAdminUserRolesEntity
-                {
-                    Admin = p.IsAdmin,
-                    Moderator = p.IsModerator
-                },
-                Local       = p.Host == null,
-                Avatar      = p.GetAvatarUrl(config.Value),
-                DisplayName = p.DisplayName ?? ""
-            }).ToList()
+            Users    = RenderManyAdminUsers(users)
         };
     }
     
-    [HttpGet("/api/v1/pleroma/admin/users/{idOrFqn}")]
+    [HttpGet("/api/v1/pleroma/admin/users/{id}")]
     [ProducesResults(HttpStatusCode.OK)]
-    public async Task<AccountEntity> GetUser(string idOrFqn)
+    public async Task<PleromaAdminUserEntity> GetUser(string id)
     {
-        var user = HttpContext.GetUserOrFail();
-
-        idOrFqn = idOrFqn.ToLowerInvariant();
-
-        var dbUser = await db.Users
-                             .Where(p => p.Id == idOrFqn
-                                         || (p.Host != null 
-                                             && idOrFqn.Contains(p.UsernameLower)
-                                             && idOrFqn.Contains(p.Host))
-                                         || (p.Host == null
-                                             && idOrFqn.Contains(p.UsernameLower)))
+        var user = await db.Users
+                             .Where(p => p.Id == id)
                              .IncludeCommonProperties()
                              .FirstOrDefaultAsync()
                      ?? throw GracefulException.RecordNotFound();
 
-        return await userRenderer.RenderAsync(dbUser, user);
+        return RenderAdminUser(user);
+    }
+
+    [HttpGet("/api/v1/pleroma/admin/stats")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<PleromaAdminStatsEntity> GetStats(AdminSchemas.PleromaAdminStatsRequest request)
+    {
+        if (request.Instance == config.Value.WebDomain)
+            request.Instance = null;
+        
+        return new PleromaAdminStatsEntity
+        {
+            StatusVisibility = new PleromaAdminStatsStatusVisibilityEntity
+            {
+                Public   = await db.Notes.Where(p => p.UserHost == request.Instance && p.Visibility == Note.NoteVisibility.Public).CountAsync(),
+                Unlisted = await db.Notes.Where(p => p.UserHost == request.Instance && p.Visibility == Note.NoteVisibility.Home).CountAsync(),
+                Private  = await db.Notes.Where(p => p.UserHost == request.Instance && p.Visibility == Note.NoteVisibility.Followers).CountAsync(),
+                Direct   = await db.Notes.Where(p => p.UserHost == request.Instance && p.Visibility == Note.NoteVisibility.Specified).CountAsync(),
+            }
+        };
     }
 }

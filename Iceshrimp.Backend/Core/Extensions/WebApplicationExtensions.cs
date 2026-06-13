@@ -63,6 +63,7 @@ public static class WebApplicationExtensions
 				options.SwaggerEndpoint("/openapi/iceshrimp.json", "Iceshrimp.NET");
 				options.SwaggerEndpoint("/openapi/federation.json", "Federation");
 				options.SwaggerEndpoint("/openapi/mastodon.json", "Mastodon");
+				options.SwaggerEndpoint("/openapi/pleroma.json", "Pleroma");
 				options.InjectStylesheet("/css/swagger.css");
 				options.EnablePersistAuthorization();
 				options.EnableTryItOutByDefault();
@@ -77,6 +78,7 @@ public static class WebApplicationExtensions
 				       .AddDocument("iceshrimp", "Iceshrimp.NET")
 				       .AddDocument("federation", "Federation")
 				       .AddDocument("mastodon", "Mastodon")
+				       .AddDocument("pleroma", "Pleroma")
 				       .WithOpenApiRoutePattern("/openapi/{documentName}.json")
 				       .HideModels()
 				       .EnablePersistentAuthentication()

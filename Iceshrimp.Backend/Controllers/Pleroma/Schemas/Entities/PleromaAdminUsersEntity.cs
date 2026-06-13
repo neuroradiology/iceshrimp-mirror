@@ -18,6 +18,7 @@ public class PleromaAdminUserEntity
 	[J("local")]               public required bool                        Local              { get; set; }
 	[J("avatar")]              public required string                      Avatar             { get; set; }
 	[J("roles")]               public required PleromaAdminUserRolesEntity Roles              { get; set; }
+	[J("actor_type")]          public required string                      ActorType          { get; set; }
 	[J("tags")]                public          List<string>                Tags               { get; set; } = [];
 	[J("is_confirmed")]        public          bool                        IsConfirmed        { get; set; } = true;
 	[J("is_approved")]         public          bool                        IsApproved         { get; set; } = true;
