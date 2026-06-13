@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Mime;
+using Iceshrimp.Backend.Controllers.Mastodon.Renderers;
 using Iceshrimp.Backend.Controllers.Mastodon.Attributes;
+using Iceshrimp.Backend.Controllers.Mastodon.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas;
@@ -26,6 +28,7 @@ namespace Iceshrimp.Backend.Controllers.Pleroma;
 [Produces(MediaTypeNames.Application.Json)]
 public class AdminController(
     DatabaseContext db,
+    UserRenderer userRenderer,
     IOptions<Config.InstanceSection> config
 ) : ControllerBase
 {
@@ -78,5 +81,27 @@ public class AdminController(
                 DisplayName = p.DisplayName ?? ""
             }).ToList()
         };
+    }
+    
+    [HttpGet("/api/v1/pleroma/admin/users/{idOrFqn}")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<AccountEntity> GetUser(string idOrFqn)
+    {
+        var user = HttpContext.GetUserOrFail();
+
+        idOrFqn = idOrFqn.ToLowerInvariant();
+
+        var dbUser = await db.Users
+                             .Where(p => p.Id == idOrFqn
+                                         || (p.Host != null 
+                                             && idOrFqn.Contains(p.UsernameLower)
+                                             && idOrFqn.Contains(p.Host))
+                                         || (p.Host == null
+                                             && idOrFqn.Contains(p.UsernameLower)))
+                             .IncludeCommonProperties()
+                             .FirstOrDefaultAsync()
+                     ?? throw GracefulException.RecordNotFound();
+
+        return await userRenderer.RenderAsync(dbUser, user);
     }
 }
