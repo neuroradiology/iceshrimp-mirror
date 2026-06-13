@@ -32,25 +32,27 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
         if (request.State is "closed")
             request.State = "resolved";
 
-        var reports = db.Reports
+        var pgReports = db.Reports
                         .Include(p => p.TargetUser)
                         .Include(p => p.Reporter)
                         .Include(p => p.Notes)
                         .IncludeCommonProperties();
 
         if (request.State == "resolved")
-            reports = reports.Where(p => p.Resolved == true);
+            pgReports = pgReports.Where(p => p.Resolved == true);
 
         if (request.State == "open")
-            reports = reports.Where(p => p.Resolved == false);
+            pgReports = pgReports.Where(p => p.Resolved == false);
 
         if (request.Page != null)
-            reports = reports.Skip((int)(request.PageSize * request.Page));
+            pgReports = pgReports.Skip((int)(request.PageSize * (request.Page - 1)));
 
-        reports = reports.Take(request.PageSize);
+        pgReports = pgReports.Take(request.PageSize);
             
         if (request.Limit != null)
-            reports = reports.Take((int)request.Limit);
+            pgReports = pgReports.Take((int)request.Limit);
+
+        var reports = await pgReports.ToListAsync();
         
         var accounts = reports
                          .Select(p => p.TargetUser)
@@ -70,7 +72,7 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
 
         return new PleromaReportsEntity
         {
-            Total = await reports.CountAsync(),
+            Total = reports.Count,
             Reports = reports.Select(p => new PleromaReportEntity
                                  {
                                      Id        = p.Id,
