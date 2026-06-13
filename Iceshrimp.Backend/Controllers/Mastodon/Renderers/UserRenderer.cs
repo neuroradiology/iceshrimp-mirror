@@ -113,7 +113,8 @@ public class UserRenderer(
 				? new PleromaUserExtensions
 				{
 					Favicon     = favicon,
-					IsModerator = user.IsModerator
+					IsModerator = user.IsModerator,
+					IsAdmin     = user.IsAdmin
 				} : null,
 			Akkoma             = flags.IsPleroma.Value
 				? new AkkomaUserExtensions
