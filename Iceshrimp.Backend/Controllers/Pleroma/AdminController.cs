@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Mime;
+using Iceshrimp.Backend.Controllers.Mastodon.Renderers;
+using Iceshrimp.Backend.Controllers.Mastodon.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
@@ -27,6 +29,7 @@ namespace Iceshrimp.Backend.Controllers.Pleroma;
 [Produces(MediaTypeNames.Application.Json)]
 public class AdminController(
     DatabaseContext db,
+    NoteRenderer noteRenderer,
     IOptions<Config.InstanceSection> config
 ) : ControllerBase
 {
@@ -322,6 +325,22 @@ public class AdminController(
                             .ToListAsync();
 
         return RenderManyAdminStatuses(notes);
+    }
+
+    [HttpGet("/api/v1/pleroma/admin/statuses/{id}")]
+    public async Task<StatusEntity> GetStatus(string id)
+    {
+        var user = HttpContext.GetUserOrFail();
+        var note = await db.Notes
+                           .Where(p => p.Id == id)
+                           .IncludeCommonProperties()
+                           .FilterHidden(user, db, false, false,
+                                         filterMentions: false)
+                           .EnsureVisibleFor(user)
+                           .PrecomputeVisibilities(user)
+                           .FirstOrDefaultAsync() ??
+                   throw GracefulException.RecordNotFound();
+        return await noteRenderer.RenderAsync(note.EnforceRenoteReplyVisibility(), user);
     }
 
     [HttpGet("/api/v1/pleroma/admin/stats")]
