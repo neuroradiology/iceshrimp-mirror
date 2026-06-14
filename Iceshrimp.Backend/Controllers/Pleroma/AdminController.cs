@@ -38,7 +38,7 @@ public class AdminController(
         return new PleromaAdminUserEntity
         {
             Id          = user.Id,
-            Nickname    = user.Username + (user.Host != null ? $"@{user.Host}" : ""),
+            Nickname    = user.Acct,
             DisplayName = user.DisplayName ?? "",
             IsActive    = !user.IsSuspended,
             Local       = user.Host == null,
