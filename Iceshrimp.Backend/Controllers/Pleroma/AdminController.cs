@@ -13,6 +13,7 @@ using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Middleware;
+using Iceshrimp.Backend.Core.Services;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -30,6 +31,7 @@ namespace Iceshrimp.Backend.Controllers.Pleroma;
 public class AdminController(
     DatabaseContext db,
     NoteRenderer noteRenderer,
+    NoteService noteSvc,
     IOptions<Config.InstanceSection> config
 ) : ControllerBase
 {
@@ -346,6 +348,7 @@ public class AdminController(
     }
 
     [HttpGet("/api/v1/pleroma/admin/statuses/{id}")]
+    [ProducesResults(HttpStatusCode.OK)]
     public async Task<StatusEntity> GetStatus(string id)
     {
         var user = HttpContext.GetUserOrFail();
@@ -359,6 +362,16 @@ public class AdminController(
                            .FirstOrDefaultAsync() ??
                    throw GracefulException.RecordNotFound();
         return await noteRenderer.RenderAsync(note.EnforceRenoteReplyVisibility(), user);
+    }
+
+    [HttpDelete("/api/v1/pleroma/admin/statuses/{id}")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task DeleteStatus(string id)
+    {
+        var note = await db.Notes.IncludeCommonProperties().FirstOrDefaultAsync(p => p.Id == id)
+                   ?? throw GracefulException.NotFound("Note not found");
+
+        await noteSvc.DeleteNoteAsync(note);
     }
 
     [HttpGet("/api/v1/pleroma/admin/stats")]
