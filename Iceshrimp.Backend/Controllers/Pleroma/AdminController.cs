@@ -96,13 +96,6 @@ public class AdminController(
         var rendered = notes.Select(RenderAdminStatus).ToList();
         return new PleromaAdminStatusesWithTotalEntity { Total = rendered.Count, Activities = rendered };
     }
-    
-    [HttpGet("/api/v1/pleroma/admin/need_reboot")]
-    [ProducesResults(HttpStatusCode.OK)]
-    public PleromaAdminNeedRebootEntity NeedReboot()
-    {
-        return new PleromaAdminNeedRebootEntity();
-    }
 
     [SuppressMessage("ReSharper", "EntityFramework.UnsupportedServerSideFunctionCall",
                      Justification = "Inspection doesn't know about the Projectable attribute")]
@@ -425,5 +418,19 @@ public class AdminController(
                 Direct   = await db.Notes.Where(p => p.UserHost == request.Instance && p.Visibility == Note.NoteVisibility.Specified).CountAsync(),
             }
         };
+    }
+    
+    [HttpGet("/api/v1/pleroma/admin/need_reboot")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public PleromaAdminNeedRebootEntity NeedReboot()
+    {
+        return new PleromaAdminNeedRebootEntity();
+    }
+
+    [HttpGet("/api/v1/pleroma/admin/config/descriptions")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public List<object> GetDescriptions()
+    {
+        return [];
     }
 }
