@@ -32,6 +32,7 @@ public class AdminController(
     DatabaseContext db,
     NoteRenderer noteRenderer,
     NoteService noteSvc,
+    UserService userSvc,
     IOptions<Config.InstanceSection> config
 ) : ControllerBase
 {
@@ -154,12 +155,13 @@ public class AdminController(
         var users = await db.Users
                       .Where(p => request.Nicknames.Contains(p.Acct))
                       .ToListAsync();
+        
+        if (users.Contains(HttpContext.GetUserOrFail()))
+            throw GracefulException.BadRequest("You cannot unsuspend yourself.");
 
         foreach (var user in users)
-            user.IsSuspended = false;
-
-        await db.SaveChangesAsync();
-
+            await userSvc.UnsuspendUserAsync(user);
+                
         return new PleromaAdminNicknamesResponseEntity
         {
             Users = RenderManyAdminUsers(users)
@@ -174,15 +176,32 @@ public class AdminController(
                             .Where(p => request.Nicknames.Contains(p.Acct))
                             .ToListAsync();
 
+        if (users.Contains(HttpContext.GetUserOrFail()))
+            throw GracefulException.BadRequest("You cannot suspend yourself.");
+
         foreach (var user in users)
-            user.IsSuspended = true;
-
-        await db.SaveChangesAsync();
-
+            await userSvc.SuspendUserAsync(user);
+        
         return new PleromaAdminNicknamesResponseEntity
         {
             Users = RenderManyAdminUsers(users)
         };
+    }
+
+    [HttpDelete("/api/v1/pleroma/admin/users")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task DeleteManyUsers(PleromaAdminNicknamesRequestEntity request)
+    {
+        var users = await db.Users
+                           .IncludeCommonProperties()
+                           .Where(p => request.Nicknames.Contains(p.Acct) && !p.IsSystemUser)
+                           .ToListAsync();
+
+        if (users.Contains(HttpContext.GetUserOrFail()))
+            throw GracefulException.BadRequest("You cannot delete yourself.");
+
+        foreach (var user in users)
+            await userSvc.DeleteUserAsync(user);
     }
     
     [HttpPost("/api/v1/pleroma/admin/users/permission_group/moderator")]
