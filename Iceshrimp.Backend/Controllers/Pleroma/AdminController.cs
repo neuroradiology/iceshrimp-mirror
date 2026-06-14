@@ -393,6 +393,21 @@ public class AdminController(
         await noteSvc.DeleteNoteAsync(note);
     }
 
+    [HttpGet("/api/v1/pleroma/admin/relay")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<List<PleromaAdminRelayEntity>> GetRelays()
+    {
+        var relays = await db.Relays
+                       .ToArrayAsync();
+
+        return relays.Select(p => new PleromaAdminRelayEntity
+                     {
+                         Actor = p.Inbox,
+                         FollowedBack = p.Status == Relay.RelayStatus.Accepted
+                     })
+                     .ToList();
+    }
+
     [HttpGet("/api/v1/pleroma/admin/stats")]
     [ProducesResults(HttpStatusCode.OK)]
     public async Task<PleromaAdminStatsEntity> GetStats(AdminSchemas.PleromaAdminStatsRequest request)
