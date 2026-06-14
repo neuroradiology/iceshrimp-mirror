@@ -52,6 +52,9 @@ public class AdminController(
 
     private PleromaAdminStatusEntity RenderAdminStatus(Note note)
     {
+        if (note.IsPureRenote)
+            note = note.Renote!;
+        
         return new PleromaAdminStatusEntity
         {
             Account = new PleromaAdminStatusAccountEntity
@@ -76,11 +79,16 @@ public class AdminController(
             }
         };
     }
+    
+    private List<PleromaAdminStatusEntity> RenderManyAdminStatuses(List<Note> notes)
+    {
+        return notes.Select(RenderAdminStatus).ToList();
+    }
 
-    private PleromaAdminStatusesEntity RenderManyAdminStatuses(List<Note> notes)
+    private PleromaAdminStatusesWithTotalEntity RenderManyAdminStatusesWithTotal(List<Note> notes)
     {
         var rendered = notes.Select(RenderAdminStatus).ToList();
-        return new PleromaAdminStatusesEntity { Total = rendered.Count, Activities = rendered };
+        return new PleromaAdminStatusesWithTotalEntity { Total = rendered.Count, Activities = rendered };
     }
     
     [HttpGet("/api/v1/pleroma/admin/need_reboot")]
@@ -267,13 +275,43 @@ public class AdminController(
 
     [HttpGet("/api/v1/pleroma/admin/users/{id}/statuses")]
     [ProducesResults(HttpStatusCode.OK)]
-    public async Task<PleromaAdminStatusesEntity> GetUserStatuses(string id, PleromaPaginationQuery pq)
+    public async Task<PleromaAdminStatusesWithTotalEntity> GetUserStatuses(
+        string id, AdminSchemas.PleromaAdminStatusesRequest request, PleromaPaginationQuery pq
+    )
     {
         var user = HttpContext.GetUserOrFail();
 
         var notes = await db.Notes
                             .IncludeCommonProperties()
                             .Where(p => p.UserId == id)
+                            .Where(p => request.WithReblogs || !p.IsPureRenote)
+                            .EnsureVisibleFor(user)
+                            .FilterHidden(user, db)
+                            .FilterMutedThreads(user, db)
+                            .FilterMutedRenotes(user)
+                            .OrderByDescending(p => p.CreatedAt)
+                            .Paginate(pq)
+                            .PrecomputeVisibilities(user)
+                            .ToListAsync();
+
+        return RenderManyAdminStatusesWithTotal(notes);
+    }
+    
+    [HttpGet("/api/v1/pleroma/admin/instances/{instance}/statuses")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<List<PleromaAdminStatusEntity>> GetInstanceStatuses(
+        string? instance, AdminSchemas.PleromaAdminStatusesRequest request, PleromaPaginationQuery pq
+    )
+    {
+        var user = HttpContext.GetUserOrFail();
+
+        if (instance == config.Value.WebDomain)
+            instance = null;
+
+        var notes = await db.Notes
+                            .IncludeCommonProperties()
+                            .Where(p => p.UserHost == instance)
+                            .Where(p => request.WithReblogs || !p.IsPureRenote)
                             .EnsureVisibleFor(user)
                             .FilterHidden(user, db)
                             .FilterMutedThreads(user, db)

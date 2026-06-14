@@ -2,7 +2,7 @@ using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
 namespace Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 
-public class PleromaAdminStatusesEntity
+public class PleromaAdminStatusesWithTotalEntity
 {
 	[J("total")]      public required int                            Total      { get; set; }
 	[J("activities")] public required List<PleromaAdminStatusEntity> Activities { get; set; }

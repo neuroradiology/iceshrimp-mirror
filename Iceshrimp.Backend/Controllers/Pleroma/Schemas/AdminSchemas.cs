@@ -17,4 +17,9 @@ public class AdminSchemas
     {
         [FromQuery(Name = "instance")] public string? Instance { get; set; }
     }
+
+    public class PleromaAdminStatusesRequest
+    {
+        [FromQuery(Name = "with_reblogs")] public bool WithReblogs { get; set; } = false;
+    }
 }
