@@ -101,6 +101,137 @@ public class AdminController(
         return RenderAdminUser(user);
     }
 
+    [HttpPatch("/api/v1/pleroma/admin/users/activate")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<PleromaAdminNicknamesResponseEntity> ActivateManyUsers(PleromaAdminNicknamesRequestEntity request)
+    {
+        var users = await db.Users
+                      .Where(p => request.Nicknames.Contains(p.Acct))
+                      .ToListAsync();
+
+        foreach (var user in users)
+            user.IsSuspended = false;
+
+        await db.SaveChangesAsync();
+
+        return new PleromaAdminNicknamesResponseEntity
+        {
+            Users = RenderManyAdminUsers(users)
+        };
+    }
+    
+    [HttpPatch("/api/v1/pleroma/admin/users/deactivate")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<PleromaAdminNicknamesResponseEntity> DeactivateManyUsers(PleromaAdminNicknamesRequestEntity request)
+    {
+        var users = await db.Users
+                            .Where(p => request.Nicknames.Contains(p.Acct))
+                            .ToListAsync();
+
+        foreach (var user in users)
+            user.IsSuspended = true;
+
+        await db.SaveChangesAsync();
+
+        return new PleromaAdminNicknamesResponseEntity
+        {
+            Users = RenderManyAdminUsers(users)
+        };
+    }
+    
+    [HttpPost("/api/v1/pleroma/admin/users/permission_group/moderator")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<PleromaAdminNicknamesResponseEntity> GrantManyUsersModerator(PleromaAdminNicknamesRequestEntity request)
+    {
+        var users = await db.Users
+                            .Where(p => request.Nicknames.Contains(p.Acct))
+                            .ToListAsync();
+
+        foreach (var user in users)
+        {
+            if (user.Host != null)
+                throw GracefulException.BadRequest("Remote users cannot be set as moderators.");
+            
+            user.IsModerator = true;
+        }
+        
+        await db.SaveChangesAsync();
+        
+        return new PleromaAdminNicknamesResponseEntity
+        {
+            Users = RenderManyAdminUsers(users)
+        };
+    }
+    
+    [HttpDelete("/api/v1/pleroma/admin/users/permission_group/moderator")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<PleromaAdminNicknamesResponseEntity> RevokeManyUsersModerator(PleromaAdminNicknamesRequestEntity request)
+    {
+        var users = await db.Users
+                            .Where(p => request.Nicknames.Contains(p.Acct))
+                            .ToListAsync();
+
+        foreach (var user in users)
+            user.IsModerator = false;
+        
+        await db.SaveChangesAsync();
+        
+        return new PleromaAdminNicknamesResponseEntity
+        {
+            Users = RenderManyAdminUsers(users)
+        };
+    }
+
+    [HttpPost("/api/v1/pleroma/admin/users/permission_group/admin")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<object> GrantManyUsersAdmin(PleromaAdminNicknamesRequestEntity request)
+    {
+        var users = await db.Users
+                           .Where(p => request.Nicknames.Contains(p.Acct))
+                           .ToListAsync();
+
+        foreach (var user in users)
+        {
+            if (user.Host != null)
+                throw GracefulException.BadRequest("Remote users cannot be set as admins.");
+            
+            user.IsAdmin = true;
+        }
+        
+        await db.SaveChangesAsync();
+        
+        return new PleromaAdminNicknamesResponseEntity
+        {
+            Users = RenderManyAdminUsers(users)
+        };
+    }
+    
+    [HttpDelete("/api/v1/pleroma/admin/users/permission_group/admin")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<PleromaAdminNicknamesResponseEntity> RevokeManyUsersAdmin(PleromaAdminNicknamesRequestEntity request)
+    {
+        var currentUser = HttpContext.GetUserOrFail();
+        
+        var users = await db.Users
+                            .Where(p => request.Nicknames.Contains(p.Acct))
+                            .ToListAsync();
+
+        foreach (var user in users)
+        {
+            if (user.Id == currentUser.Id)
+                throw GracefulException.BadRequest("You cannot revoke your own admin privileges.");
+            
+            user.IsAdmin = false;
+        }
+        
+        await db.SaveChangesAsync();
+        
+        return new PleromaAdminNicknamesResponseEntity
+        {
+            Users = RenderManyAdminUsers(users)
+        };
+    }
+
     [HttpGet("/api/v1/pleroma/admin/stats")]
     [ProducesResults(HttpStatusCode.OK)]
     public async Task<PleromaAdminStatsEntity> GetStats(AdminSchemas.PleromaAdminStatsRequest request)

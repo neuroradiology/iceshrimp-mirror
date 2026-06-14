@@ -30,3 +30,13 @@ public class PleromaAdminUserRolesEntity
 	[J("admin")]     public required bool Admin     { get; set; }
 	[J("moderator")] public required bool Moderator { get; set; }
 }
+
+public class PleromaAdminNicknamesResponseEntity
+{
+	[J("users")] public required List<PleromaAdminUserEntity> Users { get; set; }
+}
+
+public class PleromaAdminNicknamesRequestEntity
+{
+	[J("nicknames")] public required List<string> Nicknames { get; set; }
+}
