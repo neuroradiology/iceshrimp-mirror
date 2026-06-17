@@ -25,7 +25,7 @@ public class AnnouncementRenderer(
                                                                   .ToList();
 
         var content = mfmConverter.ToHtml($"""
-                                           **{announcement.Title}**
+                                           {(announcement.Title != "" ? "**" + announcement.Title + "**" : "")}
                                            {announcement.Text}
                                            """,
                                           mentions.Select(p => new Note.MentionedUser
