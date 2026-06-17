@@ -7,14 +7,14 @@ using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
 using Iceshrimp.Backend.Controllers.Shared.Schemas;
-using Iceshrimp.Backend.Controllers.Web;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
+using Iceshrimp.Backend.Core.Helpers;
 using Iceshrimp.Backend.Core.Middleware;
 using Iceshrimp.Backend.Core.Services;
-using Iceshrimp.Shared.Schemas.Web;
+using Iceshrimp.MfmSharp;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -34,10 +34,11 @@ public class AdminController(
     DatabaseContext db,
     NoteRenderer noteRenderer,
     AnnouncementRenderer announcementRenderer,
-    AnnouncementController announcementController,
+    ActivityPub.UserResolver userResolver,
     NoteService noteSvc,
     UserService userSvc,
     RelayService relaySvc,
+    EmojiService emojiSvc,
     IOptions<Config.InstanceSection> config
 ) : ControllerBase
 {
@@ -100,6 +101,33 @@ public class AdminController(
     {
         var rendered = notes.Select(RenderAdminStatus).ToList();
         return new PleromaAdminStatusesWithTotalEntity { Total = rendered.Count, Activities = rendered };
+    }
+    
+    private async Task<List<string>> GetMentionsAsync(IMfmNode[] nodes)
+    {
+        var mentions = nodes
+                       .SelectMany(p => p.Children.Append(p))
+                       .OfType<MfmMentionNode>()
+                       .DistinctBy(p => p.Acct)
+                       .ToArray();
+
+        if (mentions.Length > 100)
+            throw GracefulException.UnprocessableEntity("Refusing to process note with more than 100 mentions");
+
+        var users = await mentions.Select(p => userResolver.ResolveOrNullAsync($"acct:{p.Acct}", ActivityPub.UserResolver.ResolveFlags.Acct))
+                                  .AwaitAllNoConcurrencyAsync();
+
+        return users.NotNull().Select(p => p.Id).Distinct().ToList();
+    }
+
+    private List<string> GetHashtags(IMfmNode[] nodes)
+    {
+        return nodes.SelectMany(p => p.Children.Append(p))
+                    .OfType<MfmHashtagNode>()
+                    .Select(p => p.Hashtag.ToLowerInvariant())
+                    .Select(p => p.Trim('#'))
+                    .Distinct()
+                    .ToList();
     }
 
     [SuppressMessage("ReSharper", "EntityFramework.UnsupportedServerSideFunctionCall",
@@ -448,19 +476,31 @@ public class AdminController(
     public async Task<AnnouncementEntity?> CreateAnnouncement(PleromaAdminAnnouncementRequestEntity request)
     {
         var user = HttpContext.GetUserOrFail();
-        var announcement = await announcementController.CreateAnnouncement(new AnnouncementRequest
+        
+        var parsedText = MfmParser.Parse(request.Content.ReplaceLineEndings("\n"));
+        var mentions   = await GetMentionsAsync(parsedText);
+        var emojis     = (await emojiSvc.ResolveEmojiAsync(parsedText)).Select(p => p.Id).ToList();
+        var tags       = GetHashtags(parsedText);
+
+        var announcement = new Announcement
         {
+            Id        = IdHelpers.GenerateSnowflakeId(),
+            CreatedAt = DateTime.UtcNow,
+            Title     = "",
+            Text      = request.Content.Trim(),
             ImageUrl  = null,
             ShowPopup = false,
-            Text      = request.Content,
-            Title     = ""
-        });
+            Mentions  = mentions,
+            Emojis    = emojis,
+            Tags      = tags
+        };
 
-        var dbAnnouncement = await db.Announcements
-                       .Where(p => p.Id == announcement.Id)
-                       .ToListAsync();
+        db.Add(announcement);
+        await db.SaveChangesAsync();
 
-        return await announcementRenderer.RenderManyAsync(dbAnnouncement, user).FirstOrDefaultAsync();
+        List<Announcement> announcementAsList = [announcement];
+
+        return await announcementRenderer.RenderManyAsync(announcementAsList, user).FirstOrDefaultAsync();
     }
 
     [HttpGet("/api/v1/pleroma/admin/stats")]
