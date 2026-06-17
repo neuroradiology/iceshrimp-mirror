@@ -12,7 +12,7 @@ public class AdminSchemas
         [FromQuery(Name = "actor_types[]")] public List<string> ActorTypes { get; set; } = [];
         [FromQuery(Name = "email")]         public string?      Email      { get; set; } // todo for when ISH-256 gets merged
     }
-
+    
     public class PleromaAdminStatsRequest
     {
         [FromQuery(Name = "instance")] public string? Instance { get; set; }

@@ -12,3 +12,8 @@ public class PleromaAdminRelaysEntity
 {
 	[J("relays")] public required List<PleromaAdminRelayEntity> Relays { get; set; }
 }
+
+public class PleromaAdminRelayRequestEntity
+{
+	[J("relay_url")] public required string RelayUrl { get; set; }
+}

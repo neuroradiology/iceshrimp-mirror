@@ -33,6 +33,7 @@ public class AdminController(
     NoteRenderer noteRenderer,
     NoteService noteSvc,
     UserService userSvc,
+    RelayService relaySvc,
     IOptions<Config.InstanceSection> config
 ) : ControllerBase
 {
@@ -399,6 +400,31 @@ public class AdminController(
                        .ToListAsync();
 
         return new PleromaAdminRelaysEntity { Relays = relays };
+    }
+    
+    [HttpPost("/api/v1/pleroma/admin/relay")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<PleromaAdminRelayEntity?> AddRelay(PleromaAdminRelayRequestEntity request)
+    {
+        await relaySvc.SubscribeToRelayAsync(request.RelayUrl);
+        
+        return await db.Relays
+                       .Where(p => p.Inbox == request.RelayUrl)
+                       .Select(p => new PleromaAdminRelayEntity
+                       {
+                           Actor        = p.Inbox,
+                           FollowedBack = p.Status == Relay.RelayStatus.Accepted
+                       })
+                       .FirstOrDefaultAsync();
+    }
+    
+    [HttpDelete("/api/v1/pleroma/admin/relay")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task RemoveRelay(PleromaAdminRelayRequestEntity request)
+    {
+        var relay = await db.Relays.Where(p => p.Inbox == request.RelayUrl).FirstOrDefaultAsync() 
+                    ?? throw GracefulException.NotFound("Relay not found");
+        await relaySvc.UnsubscribeFromRelayAsync(relay);
     }
 
     [HttpGet("/api/v1/pleroma/admin/stats")]
