@@ -47,6 +47,7 @@
     <File Path="SECURITY.md" />
   </Folder>
   <Project Path="Iceshrimp.Backend/Iceshrimp.Backend.csproj" />
+  <Project Path="Iceshrimp.Frontend.Plugin\Iceshrimp.Frontend.Plugin.csproj" />
   <Project Path="Iceshrimp.Frontend/Iceshrimp.Frontend.csproj" />
   <Project Path="Iceshrimp.Parsing/Iceshrimp.Parsing.csproj" />
   <Project Path="Iceshrimp.Shared/Iceshrimp.Shared.csproj" />

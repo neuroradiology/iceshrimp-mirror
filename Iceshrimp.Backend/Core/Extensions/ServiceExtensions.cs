@@ -45,8 +45,6 @@ public static class ServiceExtensions
 				foreach (var converter in JsonSerialization.Options.Converters)
 					options.JsonSerializerOptions.Converters.Add(converter);
 			});
-
-			services.PostConfigure<RazorComponentsServiceOptions>(BlazorSsrHandoffMiddleware.DisableBlazorJsInitializers);
 		}
 
 		public void AddDatabaseContext(IConfiguration configuration)

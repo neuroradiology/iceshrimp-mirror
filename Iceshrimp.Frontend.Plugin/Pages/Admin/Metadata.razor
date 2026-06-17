@@ -1,0 +1,164 @@
+@page "/admin/metadata"
+@using System.Text.RegularExpressions
+@using Iceshrimp.Frontend.Plugin.Components.Admin
+@using Iceshrimp.Backend.Core.Extensions
+@using Iceshrimp.Backend.Core.Services
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Http
+@using Microsoft.EntityFrameworkCore
+@inherits AdminComponentBase
+
+<AdminPageHeader Title="Instance metadata"/>
+
+<p>Here you can adjust basic instance metadata. It gets displayed to all users, including guests.</p>
+
+<EditForm FormName="update-metadata" Model="Model" OnSubmit="@OnSubmit" enctype="multipart/form-data">
+    <label for="icon">Icon</label>
+    @if (IconUrl != null)
+    {
+        <img class="logo" src="@IconUrl" alt="Instance icon"/>
+        <label>
+            <InputCheckbox @bind-Value="@Model.RemoveIcon"/>
+            Remove icon
+        </label>
+    }
+    <InputFile name="Model.IconFile" id="icon" accept="image/*"/>
+    <label for="banner">Banner</label>
+    @if (BannerUrl != null)
+    {
+        <img class="banner" src="@BannerUrl" alt="Instance banner"/>
+        <span class="checkbox">
+            <InputCheckbox @bind-Value="@Model.RemoveBanner" id="remove-banner"/>
+            <label for="remove-banner">Remove banner</label>
+        </span>
+    }
+    <InputFile name="Model.BannerFile" id="banner" accept="image/*"/>
+    <label for="name">Instance name</label>
+    <InputText @bind-Value="@Model.Name" id="name" placeholder="Shrimp & friends"/>
+    <label for="desc">Instance description</label>
+    <InputTextArea @bind-Value="@Model.Description" id="desc" placeholder="Welcome to my instance!"/>
+    <label for="theme-color">Theme color</label>
+    <InputText @bind-Value="@Model.ThemeColor" id="theme-color" placeholder="#7b74cc"/>
+    <label for="contact">Admin contact email</label>
+    <InputText @bind-Value="@Model.AdminContact" type="email" id="contact" placeholder="webmaster@example.org"/>
+    <button class="button" type="submit">Submit</button>
+</EditForm>
+
+@code {
+    [Inject] public required DriveService      Drive      { get; set; }
+    [Inject] public required MetaService       Meta       { get; set; }
+    [Inject] public required SystemUserService SystemUser { get; set; }
+
+    [SupplyParameterFromForm] private MetadataModel Model { get; set; } = null!;
+
+    private string? IconUrl   { get; set; }
+    private string? BannerUrl { get; set; }
+
+    private class MetadataModel
+    {
+        public string?    Name         { get; set; }
+        public string?    Description  { get; set; }
+        public string?    AdminContact { get; set; }
+        public string?    ThemeColor   { get; set; }
+        public IFormFile? IconFile     { get; set; }
+        public IFormFile? BannerFile   { get; set; }
+        public bool       RemoveIcon   { get; set; }
+        public bool       RemoveBanner { get; set; }
+
+        public void Canonicalize()
+        {
+            var colorRegex = new Regex(@"^#(?:[0-9a-f]{3}){1,2}$", RegexOptions.IgnoreCase);
+
+            Name         = Name?.Trim();
+            Description  = Description?.Trim();
+            AdminContact = AdminContact?.Trim();
+            ThemeColor   = ThemeColor?.Trim();
+
+            if (Name?.Length == 0 || Name == "Iceshrimp.NET")
+                Name = null;
+            if (Description?.Length == 0)
+                Description = null;
+            if (AdminContact?.Length == 0)
+                AdminContact = null;
+            if (!colorRegex.IsMatch(ThemeColor ?? ""))
+                ThemeColor = null;
+            if (!IconFile?.ContentType.StartsWith("image/") ?? false)
+                IconFile = null;
+            if (!BannerFile?.ContentType.StartsWith("image/") ?? false)
+                BannerFile = null;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+        Model ??= new MetadataModel();
+    }
+
+    protected override async Task OnGet()
+    {
+        (Model.Name, Model.Description, Model.AdminContact, Model.ThemeColor) =
+            await Meta.GetManyAsync(MetaEntity.InstanceName, MetaEntity.InstanceDescription, MetaEntity.AdminContactEmail, MetaEntity.ThemeColor);
+
+        var (iconId, bannerId) = await Meta.GetManyAsync(MetaEntity.IconFileId, MetaEntity.BannerFileId);
+
+        IconUrl = await Database.DriveFiles.Where(p => p.Id == iconId)
+                                .Select(p => p.PublicUrl ?? p.RawAccessUrl)
+                                .FirstOrDefaultAsync();
+        BannerUrl = await Database.DriveFiles.Where(p => p.Id == bannerId)
+                                  .Select(p => p.PublicUrl ?? p.RawAccessUrl)
+                                  .FirstOrDefaultAsync();
+    }
+
+    async Task OnSubmit()
+    {
+        Model.Canonicalize();
+        await Meta.SetAsync(MetaEntity.InstanceName, Model.Name);
+        await Meta.SetAsync(MetaEntity.InstanceDescription, Model.Description);
+        await Meta.SetAsync(MetaEntity.AdminContactEmail, Model.AdminContact);
+        await Meta.SetAsync(MetaEntity.ThemeColor, Model.ThemeColor);
+
+        var ia = await SystemUser.GetInstanceActorAsync();
+        if (Model.RemoveIcon)
+        {
+            var oldId = await Meta.GetAsync(MetaEntity.IconFileId);
+            if (oldId != null)
+                await Drive.RemoveFileAsync(oldId);
+
+            await Meta.SetAsync(MetaEntity.IconFileId, null);
+        }
+        else if (Model.IconFile != null && Model.IconFile.ContentType.StartsWith("image/"))
+        {
+            var req  = new DriveFileCreationRequest { Filename = Model.IconFile.Name, IsSensitive = false, MimeType = "image/png" };
+            var file = await Drive.StoreFileAsync(Model.IconFile.OpenReadStream(), ia, req, favicon: true);
+
+            var oldId = await Meta.GetAsync(MetaEntity.IconFileId);
+            if (oldId != null)
+                await Drive.RemoveFileAsync(oldId);
+
+            await Meta.SetAsync(MetaEntity.IconFileId, file.Id);
+        }
+
+        if (Model.RemoveBanner)
+        {
+            var oldId = await Meta.GetAsync(MetaEntity.BannerFileId);
+            if (oldId != null)
+                await Drive.RemoveFileAsync(oldId);
+
+            await Meta.SetAsync(MetaEntity.BannerFileId, null);
+        }
+        else if (Model.BannerFile != null && Model.BannerFile.ContentType.StartsWith("image/"))
+        {
+            var req  = new DriveFileCreationRequest { Filename = Model.BannerFile.Name, IsSensitive = false, MimeType = Model.BannerFile.ContentType };
+            var file = await Drive.StoreFileAsync(Model.BannerFile.OpenReadStream(), ia, req);
+
+            var oldId = await Meta.GetAsync(MetaEntity.BannerFileId);
+            if (oldId != null)
+                await Drive.RemoveFileAsync(oldId);
+
+            await Meta.SetAsync(MetaEntity.BannerFileId, file.Id);
+        }
+
+        ReloadPage();
+    }
+}

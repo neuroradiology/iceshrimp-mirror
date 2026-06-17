@@ -3,6 +3,6 @@
     <PropertyGroup>
         <CustomTasksAssembly>$(MSBuildThisFileDirectory)\bin\Release\$(TargetFramework)\$(MSBuildThisFileName).dll</CustomTasksAssembly>
     </PropertyGroup>
- 
-    <UsingTask TaskName="Iceshrimp.Build.Tasks.RewriteStaticAssetManifest" AssemblyFile="$(CustomTasksAssembly)" />
+
+    <UsingTask TaskName="Iceshrimp.Build.Tasks.RewriteStaticAssetManifest" AssemblyFile="$(CustomTasksAssembly)"/>
 </Project>

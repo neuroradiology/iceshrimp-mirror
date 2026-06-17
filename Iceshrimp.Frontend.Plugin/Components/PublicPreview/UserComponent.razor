@@ -1,0 +1,33 @@
+@using Iceshrimp.Frontend.Plugin.Components.PublicPreview.Schemas
+
+@if (Link)
+{
+    <div class="user">
+        <a href="@User.Url">
+            <img src="@User.AvatarUrl" class="avatar@(Large ? " large" : "")" alt="User avatar"/>
+        </a>
+        <div class="name-section">
+            <a class="display-name mfm simple" href="@User.Url">
+                @if (User.DisplayName != null)
+                {
+                    @User.DisplayName
+                }
+                else
+                {
+                    @User.Username
+                }
+            </a>
+            <span class="acct">@@@User.Username<span class="host">@@@User.Host</span></span>
+        </div>
+    </div>
+}
+else
+{
+    <img src="@User.AvatarUrl" class="avatar" alt="User avatar"/>
+}
+
+@code {
+    [Parameter, EditorRequired] public required PreviewUser User  { get; set; }
+    [Parameter]                 public          bool        Link  { get; set; } = true;
+    [Parameter]                 public          bool        Large { get; set; }
+}

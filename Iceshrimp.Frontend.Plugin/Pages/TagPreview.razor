@@ -1,0 +1,11 @@
+@page "/tags/{tag}"
+@attribute [PublicPreviewRouteFilter]
+@using Iceshrimp.Frontend.Plugin.Components.PublicPreview.Attributes
+@inherits Components.Helpers.AsyncComponentBase
+
+<h3>Notes with #@Tag</h3>
+<i>You've arrived on a placeholder page - this instance doesn't support public preview of hashtags just yet.</i>
+
+@code {
+    [Parameter] public required string Tag { get; set; }
+}

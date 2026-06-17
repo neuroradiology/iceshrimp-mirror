@@ -3,8 +3,6 @@ using System.Net;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Helpers;
-using Iceshrimp.Backend.Pages.Shared;
-using Iceshrimp.Backend.SignalR;
 using Iceshrimp.Backend.SignalR.Authentication;
 using Iceshrimp.Utils.DependencyInjection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -38,7 +36,6 @@ builder.Services.AddAuthorizationPolicies();
 builder.Services.AddAuthenticationServices();
 builder.Services.AddSignalR().AddMessagePackProtocol();
 builder.Services.AddResponseCompression();
-builder.Services.AddRazorComponents();
 builder.Services.AddAntiforgery(o => o.Cookie.Name = "CSRF-Token");
 builder.Services.AddMiddlewareFromAssembly(PluginLoader.Assemblies);
 builder.Services.AddServicesFromAssembly<Config>(builder.Configuration, PluginLoader.Assemblies);
@@ -47,7 +44,6 @@ builder.Services.ConfigureServices();
 builder.AddOpenTelemetry();
 
 builder.WebHost.ConfigureKestrel(builder.Configuration);
-builder.WebHost.UseStaticWebAssets();
 
 PluginLoader.RunBuilderHooks(builder);
 
@@ -56,9 +52,7 @@ var config = await app.InitializeAsync(args);
 
 // This determines the order of middleware execution in the request pipeline
 #if DEBUG
-if (app.Environment.IsDevelopment())
-	app.UseWebAssemblyDebugging();
-else
+if (!app.Environment.IsDevelopment())
 	app.UseResponseCompression();
 #else
 app.UseResponseCompression();
@@ -78,12 +72,8 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 app.UseCustomMiddleware();
 app.UseAntiforgery();
 
-app.MapStaticAssetsWithTransparentDecompression();
 app.MapControllers();
 app.MapFallbackToController("/api/{**slug}", "FallbackAction", "Fallback").WithOrder(int.MaxValue - 3);
-app.MapHub<StreamingHub>("/hubs/streaming");
-app.MapRazorComponents<RootComponent>().WithStaticAssets();
-app.MapFrontendRoutes<FrontendSPA>();
 
 PluginLoader.RunAppHooks(app);
 PluginLoader.PrintPluginInformation(app);

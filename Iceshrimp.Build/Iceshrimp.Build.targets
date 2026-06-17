@@ -26,16 +26,16 @@
     <!-- For clients that don't support brotli, transparent stream decompression will be used. -->
     <Target Name="KeepOnlyBrotliCompressedStaticAssets" AfterTargets="Publish">
         <ItemGroup>
-            <CompressedFiles Include="$(PublishDir)\wwwroot\**\*.br" />
-            <FilesToClean Include="@(CompressedFiles->'%(RootDir)%(Directory)%(Filename)')" />
+            <CompressedFiles Include="$(PublishDir)\wwwroot\**\*.br"/>
+            <FilesToClean Include="@(CompressedFiles->'%(RootDir)%(Directory)%(Filename)')"/>
         </ItemGroup>
 
-        <Delete Files="@(FilesToClean->Exists())" />
+        <Delete Files="@(FilesToClean->Exists())"/>
     </Target>
 
     <!-- This rewrites the static asset endpoints JSON file to enable transparent decompression. -->
     <Target Name="_RewriteStaticAssetManifest" AfterTargets="KeepOnlyBrotliCompressedStaticAssets">
-        <RewriteStaticAssetManifest Manifest="$(PublishDir)\Iceshrimp.Backend.staticwebassets.endpoints.json" />
+        <RewriteStaticAssetManifest Manifest="$(PublishDir)\Iceshrimp.Frontend.Plugin.staticwebassets.endpoints.json"/>
     </Target>
 
     <!-- Disables static asset compression for the service worker. -->

@@ -35,8 +35,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <AssemblyMetadata Include="codename" Value="phenidate" />
-        <AssemblyMetadata Include="edition" Value="enterprise" />
+        <AssemblyMetadata Include="codename" Value="phenidate"/>
+        <AssemblyMetadata Include="edition" Value="enterprise"/>
     </ItemGroup>
 
     <!-- Embed debug info instead of generating PDBs in release configuration -->

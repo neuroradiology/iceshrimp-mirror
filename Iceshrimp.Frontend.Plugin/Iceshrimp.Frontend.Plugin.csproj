@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <EnableDynamicLoading>true</EnableDynamicLoading>
+
+        <!-- ASP.NET MVC & Razor Pages don't support trimming yet (and everything else might also break) -->
+        <PublishTrimmed>false</PublishTrimmed>
+    </PropertyGroup>
+
+    <Import Project="..\Iceshrimp.Build\Iceshrimp.Build.props"/>
+    <Import Project="..\Iceshrimp.Build\Iceshrimp.Build.targets"/>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Iceshrimp.Build\Iceshrimp.Build.csproj" PrivateAssets="all" Private="false"/>
+        <ProjectReference Include="..\Iceshrimp.Frontend\Iceshrimp.Frontend.csproj" />
+        <ProjectReference Include="..\Iceshrimp.Backend\Iceshrimp.Backend.csproj" Private="false" IncludeAssets="compile" />
+        <ProjectReference Include="..\Iceshrimp.Shared\Iceshrimp.Shared.csproj" Private="false" IncludeAssets="compile" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Iceshrimp.Assets.Fonts" Version="1.2.0" />
+        <PackageReference Include="Iceshrimp.Assets.Branding" Version="1.1.0" />
+        <PackageReference Include="Iceshrimp.MfmSharp" Version="1.3.1" Private="false" IncludeAssets="compile" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.7" />
+    </ItemGroup>
+
+    <!-- We don't want the assets LICENSE.md to be served as a file -->
+    <ItemGroup>
+        <Content Remove="wwwroot\assets\LICENSE.md" />
+    </ItemGroup>
+
+</Project>
