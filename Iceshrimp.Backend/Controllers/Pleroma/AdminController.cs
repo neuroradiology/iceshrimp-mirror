@@ -503,6 +503,19 @@ public class AdminController(
         return await announcementRenderer.RenderManyAsync(announcementAsList, user).FirstOrDefaultAsync();
     }
 
+    [HttpDelete("/api/v1/pleroma/admin/announcements/{id}")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<object> RemoveAnnouncement(string id)
+    {
+        var announcement = await db.Announcements.FirstOrDefaultAsync(p => p.Id == id)
+                           ?? throw GracefulException.RecordNotFound();
+        
+        db.Remove(announcement);
+        await db.SaveChangesAsync();
+
+        return new object();
+    }
+
     [HttpGet("/api/v1/pleroma/admin/stats")]
     [ProducesResults(HttpStatusCode.OK)]
     public async Task<PleromaAdminStatsEntity> GetStats(AdminSchemas.PleromaAdminStatsRequest request)
