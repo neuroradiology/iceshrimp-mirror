@@ -388,17 +388,17 @@ public class AdminController(
 
     [HttpGet("/api/v1/pleroma/admin/relay")]
     [ProducesResults(HttpStatusCode.OK)]
-    public async Task<List<PleromaAdminRelayEntity>> GetRelays()
+    public async Task<PleromaAdminRelaysEntity> GetRelays()
     {
         var relays = await db.Relays
-                       .ToArrayAsync();
+                       .Select(p => new PleromaAdminRelayEntity
+                       {
+                           Actor = p.Inbox,
+                           FollowedBack = p.Status == Relay.RelayStatus.Accepted
+                       })
+                       .ToListAsync();
 
-        return relays.Select(p => new PleromaAdminRelayEntity
-                     {
-                         Actor = p.Inbox,
-                         FollowedBack = p.Status == Relay.RelayStatus.Accepted
-                     })
-                     .ToList();
+        return new PleromaAdminRelaysEntity { Relays = relays };
     }
 
     [HttpGet("/api/v1/pleroma/admin/stats")]
