@@ -6,19 +6,21 @@ using Iceshrimp.Backend.Controllers.Mastodon.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Attributes;
 using Iceshrimp.Backend.Controllers.Pleroma.Schemas.Entities;
 using Iceshrimp.Backend.Controllers.Shared.Attributes;
-using Iceshrimp.Backend.Controllers.Pleroma.Schemas;
 using Iceshrimp.Backend.Controllers.Shared.Schemas;
+using Iceshrimp.Backend.Controllers.Web;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
 using Iceshrimp.Backend.Core.Extensions;
 using Iceshrimp.Backend.Core.Middleware;
 using Iceshrimp.Backend.Core.Services;
+using Iceshrimp.Shared.Schemas.Web;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using AdminSchemas = Iceshrimp.Backend.Controllers.Pleroma.Schemas.AdminSchemas;
 
 namespace Iceshrimp.Backend.Controllers.Pleroma;
 
@@ -31,6 +33,8 @@ namespace Iceshrimp.Backend.Controllers.Pleroma;
 public class AdminController(
     DatabaseContext db,
     NoteRenderer noteRenderer,
+    AnnouncementRenderer announcementRenderer,
+    AnnouncementController announcementController,
     NoteService noteSvc,
     UserService userSvc,
     RelayService relaySvc,
@@ -425,6 +429,38 @@ public class AdminController(
         var relay = await db.Relays.Where(p => p.Inbox == request.RelayUrl).FirstOrDefaultAsync() 
                     ?? throw GracefulException.NotFound("Relay not found");
         await relaySvc.UnsubscribeFromRelayAsync(relay);
+    }
+
+    [HttpGet("/api/v1/pleroma/admin/announcements")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<IEnumerable<AnnouncementEntity>> GetAnnouncements()
+    {
+        var user = HttpContext.GetUserOrFail();
+        var announcements = await db.Announcements
+                                    .OrderByDescending(p => p.UpdatedAt ?? p.CreatedAt)
+                                    .ToListAsync();
+
+        return await announcementRenderer.RenderManyAsync(announcements, user);
+    }
+
+    [HttpPost("/api/v1/pleroma/admin/announcements")]
+    [ProducesResults(HttpStatusCode.OK)]
+    public async Task<AnnouncementEntity?> CreateAnnouncement(PleromaAdminAnnouncementRequestEntity request)
+    {
+        var user = HttpContext.GetUserOrFail();
+        var announcement = await announcementController.CreateAnnouncement(new AnnouncementRequest
+        {
+            ImageUrl  = null,
+            ShowPopup = false,
+            Text      = request.Content,
+            Title     = ""
+        });
+
+        var dbAnnouncement = await db.Announcements
+                       .Where(p => p.Id == announcement.Id)
+                       .ToListAsync();
+
+        return await announcementRenderer.RenderManyAsync(dbAnnouncement, user).FirstOrDefaultAsync();
     }
 
     [HttpGet("/api/v1/pleroma/admin/stats")]
