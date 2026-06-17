@@ -40,6 +40,13 @@ public class ModerationController(DatabaseContext db, UserRenderer userRenderer,
                         .Paginate(pq)
                         .Take(request.Limit)
                         .ToListAsync();
+
+        if (reports.Count == 0)
+            return new PleromaReportsEntity
+            {
+                Total = 0,
+                Reports = []
+            };
         
         var accounts = reports.Select(p => p.TargetUser).ToList();
         var actors   = reports.Select(p => p.Reporter).ToList();
