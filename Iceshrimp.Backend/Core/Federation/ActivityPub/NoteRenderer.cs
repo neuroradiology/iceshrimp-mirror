@@ -206,10 +206,10 @@ public class NoteRenderer(
 					To           = to,
 					Tags         = tags,
 					Attachments  = attachments,
-					Content      = text != null ? mfmConverter.ToHtml(text, mentions, note.UserHost, media: inlineMedia).Html : null,
+					Content      = new LDLocalizedString(note.Lang, text != null ? mfmConverter.ToHtml(text, mentions, note.UserHost, media: inlineMedia).Html : null),
 					Summary      = note.Cw,
 					Source = rawText != null
-						? new ASNoteSource { Content = rawText, MediaType = "text/x.misskeymarkdown" }
+						? new ASNoteSource { Content = new LDLocalizedString(note.Lang, rawText), MediaType = "text/x.misskeymarkdown" }
 						: null,
 					MkQuote     = quoteUri,
 					QuoteUri    = quoteUri,
@@ -240,10 +240,10 @@ public class NoteRenderer(
 			To           = to,
 			Tags         = tags,
 			Attachments  = attachments,
-			Content      = text != null ? mfmConverter.ToHtml(text, mentions, note.UserHost, media: inlineMedia).Html : null,
+			Content      = new LDLocalizedString(note.Lang, text != null ? mfmConverter.ToHtml(text, mentions, note.UserHost, media: inlineMedia).Html : null),
 			Summary      = note.Cw,
 			Source = rawText != null
-				? new ASNoteSource { Content = rawText, MediaType = "text/x.misskeymarkdown" }
+				? new ASNoteSource { Content = new LDLocalizedString(note.Lang, rawText), MediaType = "text/x.misskeymarkdown" }
 				: null,
 			MkQuote  = quoteUri,
 			QuoteUri = quoteUri,

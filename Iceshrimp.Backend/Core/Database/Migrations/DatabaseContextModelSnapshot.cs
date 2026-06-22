@@ -2403,6 +2403,11 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("hasPoll");
 
+                    b.Property<string>("Lang")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("lang");
+
                     b.Property<int>("LikeCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -2726,6 +2731,11 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                         .HasColumnType("character varying(32)[]")
                         .HasColumnName("fileIds")
                         .HasDefaultValueSql("'{}'::character varying[]");
+
+                    b.Property<string>("Lang")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("lang");
 
                     b.Property<string>("NoteId")
                         .IsRequired()

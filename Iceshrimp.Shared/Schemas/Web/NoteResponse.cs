@@ -35,6 +35,7 @@ public class NoteBase
 	public required string                   Url         { get; set; }
 	public required string?                  Text        { get; set; }
 	public required string?                  Cw          { get; set; }
+	public required string?                  Language    { get; set; }
 	public required List<EmojiResponse>      Emoji       { get; set; }
 	public required NoteVisibility           Visibility  { get; set; }
 	public required bool                     LocalOnly   { get; set; }

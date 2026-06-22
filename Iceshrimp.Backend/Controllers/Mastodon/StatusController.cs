@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Net;
 using System.Net.Mime;
 using AsyncKeyedLock;
@@ -438,6 +439,17 @@ public class StatusController(
 		if (string.IsNullOrWhiteSpace(request.Text) && request.MediaIds is not { Count: > 0 } && request.Poll == null)
 			throw GracefulException.BadRequest("Posts must have text, media or poll");
 
+		string? lang = null;
+
+		try
+		{
+			lang = request.Language != null ? CultureInfo.GetCultureInfo(request.Language).ToString() : null;
+		}
+		catch (CultureNotFoundException e)
+		{
+			throw GracefulException.BadRequest(e.Message);
+		}
+		
 		var poll = request.Poll != null
 			? new Poll
 			{
@@ -550,6 +562,7 @@ public class StatusController(
 			LocalOnly   = request.LocalOnly,
             Preview     = request.Preview,
             ScheduledAt = request.ScheduledAt,
+            Language    = lang
 		});
 
 		if (!request.Preview && idempotencyKey != null)
@@ -581,6 +594,17 @@ public class StatusController(
 		if (request.Text == null && request.MediaIds is not { Count: > 0 } && request.Poll == null)
 			throw GracefulException.BadRequest("Posts must have text, media or poll");
 
+		string? lang = null;
+
+		try
+		{
+			lang = request.Language != null ? CultureInfo.GetCultureInfo(request.Language).ToString() : null;
+		}
+		catch (CultureNotFoundException e)
+		{
+			throw GracefulException.BadRequest(e.Message);
+		}
+
 		var poll = request.Poll != null
 			? new Poll
 			{
@@ -611,7 +635,8 @@ public class StatusController(
 			Text        = request.Text,
 			Cw          = request.Cw,
 			Attachments = attachments,
-			Poll        = poll
+			Poll        = poll,
+			Language    = lang
 		});
 
 		return await noteRenderer.RenderAsync(note, user);

@@ -9,6 +9,7 @@
         <UseCurrentRuntimeIdentifier>true</UseCurrentRuntimeIdentifier>
         <!-- Generate OpenAPI documentation from XML comments -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
     </PropertyGroup>
 
     <Import Project="..\Iceshrimp.Build\Iceshrimp.Build.props" />

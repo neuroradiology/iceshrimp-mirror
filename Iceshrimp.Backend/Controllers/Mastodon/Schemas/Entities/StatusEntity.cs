@@ -38,6 +38,7 @@ public class StatusEntity : IIdentifiable, ICloneable, IPostNotePayload
 	[J("sensitive")]              public required bool           IsSensitive    { get; set; }
 	[J("spoiler_text")]           public required string         ContentWarning { get; set; }
 	[J("visibility")]             public required string         Visibility     { get; set; }
+	[J("language")]               public required string?        Language       { get; set; }
 
 	[J("pinned")]
 	[JI(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -54,9 +55,7 @@ public class StatusEntity : IIdentifiable, ICloneable, IPostNotePayload
 
 	[J("card")]        public object?      Card        => null; //FIXME
 	[J("application")] public object?      Application => null; //FIXME
-
-	[J("language")] public string? Language => null; //FIXME
-
+	
 	public                    object Clone() => MemberwiseClone();
 	[J("id")] public required string Id      { get; set; }
 

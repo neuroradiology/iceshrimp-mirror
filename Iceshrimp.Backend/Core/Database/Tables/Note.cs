@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
 using EntityFrameworkCore.Projectables;
@@ -210,6 +210,13 @@ public class Note : IIdentifiable
 	/// </summary>
 	[Column("updatedAt")]
 	public DateTime? UpdatedAt { get; set; }
+	
+	/// <summary>
+	///     The note language, as a BCP 47 identifier.
+	/// </summary>
+	[Column("lang")]
+	[StringLength(10)]
+	public string? Lang { get; set; }
 
 	/// <summary>
 	///		ID of the ActivityStreams replies collection for this note, used to re-fetch replies.

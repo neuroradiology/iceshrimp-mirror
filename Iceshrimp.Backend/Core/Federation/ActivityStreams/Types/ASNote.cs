@@ -4,6 +4,7 @@ using J = Newtonsoft.Json.JsonPropertyAttribute;
 using JC = Newtonsoft.Json.JsonConverterAttribute;
 using JI = Newtonsoft.Json.JsonIgnoreAttribute;
 using VC = Iceshrimp.Backend.Core.Federation.ActivityStreams.Types.ValueObjectConverter;
+using LVC = Iceshrimp.Backend.Core.Federation.ActivityStreams.Types.LocalizedValueObjectConverter;
 
 namespace Iceshrimp.Backend.Core.Federation.ActivityStreams.Types;
 
@@ -14,11 +15,7 @@ public class ASNote : ASObjectWithId
 
 	[J("https://misskey-hub.net/ns#_misskey_content")]
 	[JC(typeof(VC))]
-	public string? MkContent
-	{
-		get => field ?? (Source?.MediaType == "text/x.misskeymarkdown" ? Source?.Content : null);
-		set;
-	}
+	public string? MkContent { get; set; }
 
 	[J("https://misskey-hub.net/ns#_misskey_quote")]
 	[JC(typeof(VC))]
@@ -33,8 +30,8 @@ public class ASNote : ASObjectWithId
 	public string? QuoteUri { get; set; }
 
 	[J($"{Constants.ActivityStreamsNs}#content")]
-	[JC(typeof(VC))]
-	public string? Content { get; set; }
+	[JC(typeof(LVC))]
+	public LDLocalizedString? Content { get; set; }
 
 	[J($"{Constants.ActivityStreamsNs}#url")]
 	[JC(typeof(ASLinkConverter))]

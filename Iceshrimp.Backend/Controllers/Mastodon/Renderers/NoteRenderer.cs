@@ -10,6 +10,7 @@ using Iceshrimp.Backend.Core.Services;
 using Iceshrimp.Utils.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using VDS.RDF.Parsing.Events.RdfXml;
 
 namespace Iceshrimp.Backend.Controllers.Mastodon.Renderers;
 
@@ -277,6 +278,7 @@ public class NoteRenderer(
 			IsMuted          = muted,
 			IsSensitive      = sensitive,
 			ContentWarning   = cw ?? "",
+			Language         = note.Lang,
 			Visibility       = visibility,
 			Content          = content,
 			Text             = text,

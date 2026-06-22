@@ -82,7 +82,8 @@ public class NoteService(
 		public          string?                         RenoteUri;
 		public          bool                            Preview = false;
         public          DateTime?                       ScheduledAt;
-    }
+        public          string?                         Language;
+	}
 
 	public class NoteUpdateData
 	{
@@ -98,6 +99,7 @@ public class NoteService(
 		public          ASNote?                         ASNote;
 		public          List<string>?                   Emoji;
 		public          bool                            IsRefetch;
+		public          string?                         Language;
 	}
 
 	public record struct NoteMentionData(
@@ -350,6 +352,7 @@ public class NoteService(
 			Url                  = data.Url,
 			Text                 = data.ParsedText?.Serialize(),
 			Cw                   = data.Cw,
+			Lang                 = data.Language,
 			Reply                = data.Reply,
 			ReplyUserId          = data.Reply?.UserId,
 			MastoReplyUserId     = mastoReplyUserId,
@@ -670,7 +673,8 @@ public class NoteService(
 			Note      = note,
 			Text      = note.Text,
 			Cw        = note.Cw,
-			FileIds   = note.FileIds
+			FileIds   = note.FileIds,
+			Lang      = note.Lang
 		};
 
 		data.ParsedText = data.Text != null ? MfmParser.Parse(data.Text.ReplaceLineEndings("\n")) : null;
@@ -1146,19 +1150,22 @@ public class NoteService(
 		var renoteUri  = renote == null ? quoteUrl : null;
 		var visibility = note.GetVisibility(actor);
 
-		var                   text            = note.MkContent;
-		List<MfmInlineMedia>? htmlInlineMedia = null;
+		string? language = null;
+		
+		var mfmText = note.Source?.MediaType == "text/x.misskeymarkdown"
+			? note.Source?.Content?.GuessPreferredValue(out language)
+			: note.MkContent;
+		
+		var hashtags = note.Tags?.OfType<ASHashtag>()
+		                   .Select(p => p.Name?.ToLowerInvariant().TrimStart('#'))
+		                   .NotNull()
+		                   .ToList()
+		               ?? [];
 
-		if (text == null)
-		{
-			var hashtags = note.Tags?.OfType<ASHashtag>()
-			                   .Select(p => p.Name?.ToLowerInvariant().TrimStart('#'))
-			                   .NotNull()
-			                   .ToList()
-			               ?? [];
+		var text            = mfmText ?? MfmConverter.FromHtml(note.Content?.GuessPreferredValue(out language), mentionData.Mentions, hashtags).Mfm;
+		var htmlInlineMedia = MfmConverter.FromHtml(note.Content?.GuessPreferredValue(out language), mentionData.Mentions, hashtags).InlineMedia;
 
-			(text, htmlInlineMedia) = MfmConverter.FromHtml(note.Content, mentionData.Mentions, hashtags);
-		}
+		
 
 		var cw  = note.Summary;
 		var url = note.Url?.Link;
@@ -1211,7 +1218,8 @@ public class NoteService(
 			CreatedAt        = createdAt,
 			ASNote           = note,
 			ReplyUri         = replyUri,
-			RenoteUri        = renoteUri
+			RenoteUri        = renoteUri,
+			Language         = language
 		});
 	}
 
@@ -1245,21 +1253,23 @@ public class NoteService(
 			note.UpdatedAt = DateTime.UtcNow;
 
 		var mentionData = await ResolveNoteMentionsAsync(note);
+		
+		string? language = null;
+		
+		var mfmText = note.Source?.MediaType == "text/x.misskeymarkdown"
+			? note.Source?.Content?.GuessPreferredValue(out language)
+			: note.MkContent;
+		
+		var hashtags = note.Tags?.OfType<ASHashtag>()
+		                   .Select(p => p.Name?.ToLowerInvariant().TrimStart('#'))
+		                   .NotNull()
+		                   .ToList()
+		               ?? [];
 
-		var                   text            = note.MkContent;
-		List<MfmInlineMedia>? htmlInlineMedia = null;
-
-		if (text == null)
-		{
-			var hashtags = note.Tags?.OfType<ASHashtag>()
-			                   .Select(p => p.Name?.ToLowerInvariant().TrimStart('#'))
-			                   .NotNull()
-			                   .ToList()
-			               ?? [];
-
-			(text, htmlInlineMedia) = MfmConverter.FromHtml(note.Content, mentionData.Mentions, hashtags);
-		}
-
+		var text = mfmText ?? MfmConverter.FromHtml(note.Content?.GuessPreferredValue(out language), mentionData.Mentions, hashtags).Mfm;
+		var htmlInlineMedia = MfmConverter.FromHtml(note.Content?.GuessPreferredValue(out language), mentionData.Mentions, hashtags)
+		                                  .InlineMedia;
+		
 		var cw = note.Summary;
 
 		Poll? poll = null;

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -33,6 +33,13 @@ public class NoteEdit
 	/// </summary>
 	[Column("updatedAt")]
 	public DateTime UpdatedAt { get; set; }
+	
+	/// <summary>
+	///     The note language at this time in the edit history, as a BCP 47 identifier.
+	/// </summary>
+	[Column("lang")]
+	[StringLength(10)]
+	public string? Lang { get; set; }
 
 	[ForeignKey(nameof(NoteId))]
 	[InverseProperty(nameof(Tables.Note.NoteEdits))]
