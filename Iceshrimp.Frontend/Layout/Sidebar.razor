@@ -1,20 +1,22 @@
 @inject IStringLocalizer<Localization> Loc;
 @using Iceshrimp.Assets.PhosphorIcons
 @using Iceshrimp.Frontend.Components
+@using Iceshrimp.Frontend.Core.Miscellaneous
 @using Iceshrimp.Frontend.Core.Services
 @using Iceshrimp.Shared.Schemas.Web
 @implements IDisposable
-@inject ApiService Api;
+@inject ApiService                     Api;
 @inject NavigationManager              Navigation;
-@inject SessionService Session;
+@inject SessionService                 Session;
+@inject SettingsService                Settings;
 
 <GlobalComponents></GlobalComponents>
 <div class="sidebar @(_open ? "open" : "")" tabindex="0">
     <div class="header">
         @*ToDo: account dropdown*@
-        <div @ref="_avatar" @onclick="OpenAccountDropdown" class="avatar" @onclick:stopPropagation="true" >
+        <div @ref="_avatar" @onclick="OpenAccountDropdown" class="avatar" @onclick:stopPropagation="true">
             <UserAvatar User="Session.Current!"/>
-            <AccountDropdown @ref="_accountDropdown" />
+            <AccountDropdown @ref="_accountDropdown"/>
         </div>
     </div>
     <div class="nav">
@@ -47,12 +49,21 @@
                 <span class="text">@Loc[L.Common_Bookmarks]</span>
             </div>
         </NavLink>
-        <NavLink href="/follow-requests">
-            <div class="sidebar-btn">
-                <Icon Name="Icons.HandWaving"/>
-                <span class="text">@Loc[L.FollowRequests]</span>
-            </div>
-        </NavLink>
+        @if ((_userSettings?.ManuallyAcceptFollows ?? false) || _hasFollowerRequests )
+        {
+            <NavLink href="/follow-requests">
+                <div class="sidebar-btn">
+                    <Icon Name="Icons.HandWaving"/>
+                    <span class="text">
+                        @Loc[L.FollowRequests]&nbsp;
+                        @if (_hasFollowerRequests)
+                        {
+                            <Icon Name="Icons.Circle" Pack="IconStyle.Fill" Size="0.5em"/>
+                        }
+                    </span>
+                </div>
+            </NavLink>
+        }
         <NavLink href="/drive">
             <div class="sidebar-btn">
                 <Icon Name="Icons.Cloud"></Icon>
@@ -84,10 +95,10 @@
                 </div>
             </NavLink>
         }
-    <hr class="rule"/>
-    <button class="sidebar-btn post-btn" @onclick="Open">
-        <Icon Name="Icons.Pencil"></Icon>@Loc[L.Common_Note]
-    </button>
+        <hr class="rule"/>
+        <button class="sidebar-btn post-btn" @onclick="Open">
+            <Icon Name="Icons.Pencil"></Icon>@Loc[L.Common_Note]
+        </button>
     </div>
     @if (_open)
     {
@@ -127,12 +138,14 @@
 <Compose @ref="_compose"/>
 
 @code {
-    private          Compose          _compose = null!;
-    private          bool             _open;
-    private          StatusResponse?  Status            { get; set; }
-    private          AccountDropdown  _accountDropdown = null!;
-    private          ElementReference _avatar;
-    private readonly Timer            _timer;
+    private          Compose               _compose = null!;
+    private          bool                  _open;
+    private          StatusResponse?       Status { get; set; }
+    private          AccountDropdown       _accountDropdown = null!;
+    private          ElementReference      _avatar;
+    private readonly Timer                 _timer;
+    private          UserSettingsResponse? _userSettings;
+    private          bool                  _hasFollowerRequests;
 
     public Sidebar()
     {
@@ -182,8 +195,16 @@
         StateHasChanged();
     }
 
-    protected override void OnInitialized()
+    private async Task HasFollowerRequests()
     {
+        var res = await Api.FollowRequests.GetFollowRequestsAsync(new PaginationQuery { Limit = 1 });
+        _hasFollowerRequests = res.Any();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _userSettings              =  await Settings.GetUserSettingsAsync();
+        await HasFollowerRequests();
         Navigation.LocationChanged += HandleLocationChanged;
     }
 
