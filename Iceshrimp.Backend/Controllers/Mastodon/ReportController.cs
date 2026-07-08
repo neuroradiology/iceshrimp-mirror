@@ -43,7 +43,9 @@ public class ReportController(ReportService reportSvc, DatabaseContext db, UserR
 		if (notes.Any(p => p.UserId != target.Id))
 			throw GracefulException.BadRequest("Note author does not match target user");
 
-		var rules = await db.Rules.Where(p => request.RuleIds.Contains(p.Id)).ToListAsync();
+		// Convert rule ids to valid ints > 0
+		var ruleIds = request.RuleIds.Select(p => int.TryParse(p, out var i) ? i : -1).Where(p => p > 0).ToList();
+		var rules   = await db.Rules.Where(p => ruleIds.Contains(p.Order)).ToListAsync();
 
 		var report        = await reportSvc.CreateReportAsync(user, target, notes, rules, request.Comment, request.Forward);
 		var targetAccount = await userRenderer.RenderAsync(report.TargetUser, user);
@@ -57,7 +59,7 @@ public class ReportController(ReportService reportSvc, DatabaseContext db, UserR
 			ActionTaken   = report.Resolved,
 			CreatedAt     = report.CreatedAt.ToStringIso8601Like(),
 			TargetAccount = targetAccount,
-			RuleIds       = request.RuleIds,
+			RuleIds       = rules.Select(p => p.Order.ToString()).ToArray(),
 			StatusIds     = request.StatusIds,
 			ActionTakenAt = null
 		};

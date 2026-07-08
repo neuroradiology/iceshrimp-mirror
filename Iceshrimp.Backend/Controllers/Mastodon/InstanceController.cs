@@ -129,7 +129,7 @@ public class InstanceController(
 		return await db.Rules
 		               .OrderBy(p => p.Order)
 		               .ThenBy(p => p.Id)
-		               .Select(p => new RuleEntity { Id = p.Id, Text = p.Text, Hint = p.Description })
+		               .Select(p => new RuleEntity { Id = p.Order.ToString(), Text = p.Text, Hint = p.Description })
 		               .ToListAsync();
 	}
 
