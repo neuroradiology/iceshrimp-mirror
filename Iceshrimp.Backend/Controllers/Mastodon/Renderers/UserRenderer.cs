@@ -47,6 +47,17 @@ public class UserRenderer(
 		                    })
 		                    .ToList() ?? [];
 
+		if (profile?.Pronouns is { Count: > 0 })
+			fields.Insert(0, new Field
+			{
+				Name  = "Pronouns",
+				Value = string.Join(", ", profile.Pronouns.Select(p => $"{p.Value} ({p.Key})"))
+			});
+		if (profile?.Location != null)
+			fields.Insert(0, new Field { Name = "Location", Value = profile.Location });
+		if (profile?.Birthday != null)
+			fields.Insert(0, new Field { Name = "Birthday", Value = profile.Birthday });
+
 		var fieldsSource = source
 			? profile?.Fields.Select(p => new Field { Name = p.Name, Value = p.Value }).ToList() ?? []
 			: [];
