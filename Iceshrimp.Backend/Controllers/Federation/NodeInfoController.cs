@@ -113,7 +113,7 @@ public class NodeInfoController(
 			Version = Request.Path.Value?.EndsWith("2.1") ?? false ? "2.1" : "2.0",
 			Software = new NodeInfoResponse.NodeInfoSoftware
 			{
-				Name     = "Iceshrimp.NET",
+				Name     = "iceshrimpnet",
 				Version  = instance.Version,
 				Codename = instance.Codename,
 				Edition  = instance.Edition,
