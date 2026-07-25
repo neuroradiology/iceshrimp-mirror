@@ -1,30 +1,20 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Iceshrimp.Backend.Core.Configuration;
-using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
-using Iceshrimp.Backend.Core.Federation.Cryptography;
 using Iceshrimp.Backend.Core.Services;
-using Iceshrimp.Utils.Common;
 using Iceshrimp.Utils.DependencyInjection;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
-using static Iceshrimp.Backend.Core.Federation.ActivityPub.UserResolver;
 
 namespace Iceshrimp.Backend.Core.Middleware;
 
 public class AuthorizedFetchMiddleware(
 	[SuppressMessage("ReSharper", "SuggestBaseTypeForParameterInConstructor")]
 	IOptionsSnapshot<Config.SecuritySection> config,
-	DatabaseContext db,
-	ActivityPub.UserResolver userResolver,
-	UserService userSvc,
 	SystemUserService systemUserSvc,
-	ActivityPub.FederationControlService fedCtrlSvc,
-	ILogger<AuthorizedFetchMiddleware> logger,
-	IHostApplicationLifetime appLifetime,
-	FlagService flags
+	FlagService flags,
+	SignatureVerificationService sigVerifySvc
 ) : ConditionalMiddleware<AuthorizedFetchAttribute>, IMiddlewareService
 {
 	public static ServiceLifetime Lifetime => ServiceLifetime.Scoped;
@@ -61,17 +51,28 @@ public class AuthorizedFetchMiddleware(
 		else
 			ctx.Response.Headers.Append(HeaderNames.Vary, "Signature");
 
-		var res = await ValidateSignatureAsync(ctx);
+		var bundleRes = await sigVerifySvc.ParseSignatureAsync(ctx, false);
 
 		// We want to reject blocked instances even if authorized fetch is disabled
-		if (res.TryGetError(out var error) && error is InstanceBlockedException)
+		if (bundleRes.TryGetError(out var error) && error is InstanceBlockedException)
 			throw error;
 
-		if (res.TryGetResult(out var user) && user.Value != null)
+		if (bundleRes.TryGetResult(out var bundle))
 		{
-			ctx.SetActor(user.Value);
+			var res = await sigVerifySvc.ValidateSignatureAsync(ctx, bundle, false);
+
+			// We want to reject blocked instances even if authorized fetch is disabled
+			if (res.TryGetError(out error) && error is InstanceBlockedException)
+				throw error;
+
+			if (res.TryGetResult(out var user) && user.Value != null)
+			{
+				ctx.SetActor(user.Value);
+				await next(ctx);
+			}
 		}
-		else if (config.Value.AuthorizedFetch)
+
+		if (config.Value.AuthorizedFetch)
 		{
 			if (error != null) throw error;
 			throw new GracefulException(HttpStatusCode.Forbidden, "Request signature validation failed");
@@ -79,90 +80,6 @@ public class AuthorizedFetchMiddleware(
 
 		await next(ctx);
 	}
-
-	private async Task<Result<Optional<User>>> ValidateSignatureAsync(HttpContext ctx)
-	{
-		var request = ctx.Request;
-		var ct      = appLifetime.ApplicationStopping;
-
-		UserPublickey? key      = null;
-		var            verified = false;
-
-		logger.LogTrace("Processing authorized fetch request for {path}", request.Path);
-
-		try
-		{
-			if (!request.Headers.TryGetValue("signature", out var sigHeader))
-				return new GracefulException(HttpStatusCode.Unauthorized, "Request is missing the signature header");
-
-			var sig = HttpSignature.Parse(sigHeader.ToString());
-
-			if (await fedCtrlSvc.ShouldBlockAsync(sig.KeyId))
-				return new InstanceBlockedException();
-
-			// First, we check if we already have the key
-			key = await db.UserPublickeys.Include(p => p.User).FirstOrDefaultAsync(p => p.KeyId == sig.KeyId, ct);
-
-			// If we don't, we need to try to fetch it
-			if (key == null)
-			{
-				try
-				{
-					var user = await userResolver.ResolveAsync(sig.KeyId, ResolveFlags.Uri).WaitAsync(ct);
-					key = await db.UserPublickeys.Include(p => p.User).FirstOrDefaultAsync(p => p.User == user, ct);
-
-					// If the key is still null here, we have a data consistency issue and need to update the key manually
-					key ??= await userSvc.UpdateUserPublicKeyAsync(user).WaitAsync(ct);
-				}
-				catch (Exception e)
-				{
-					if (e is GracefulException) return e;
-					return new Exception($"Failed to fetch key of signature user ({sig.KeyId}) - {e.Message}");
-				}
-			}
-
-			if (key.User.IsSuspended)
-				return GracefulException.Forbidden("User is suspended");
-			if (key.User.IsLocalUser)
-				return new Exception("Remote user must have a host");
-
-			// We want to check both the user host & the keyId host (as account & web domain might be different)
-			if (await fedCtrlSvc.ShouldBlockAsync(key.User.Host, key.KeyId))
-				return new InstanceBlockedException();
-
-			List<string> headers = ["(request-target)", "host"];
-
-			if (sig.Created != null && !sig.Headers.Contains("date"))
-				headers.Add("(created)");
-			else
-				headers.Add("date");
-
-			verified = await HttpSignature.VerifyAsync(request, sig, headers, key.KeyPem);
-			logger.LogDebug("HttpSignature.Verify returned {result} for key {keyId}", verified, sig.KeyId);
-
-			if (!verified)
-			{
-				logger.LogDebug("Refetching user key...");
-				key      = await userSvc.UpdateUserPublicKeyAsync(key);
-				verified = await HttpSignature.VerifyAsync(request, sig, headers, key.KeyPem);
-				logger.LogDebug("HttpSignature.Verify returned {result} for key {keyId}", verified, sig.KeyId);
-			}
-		}
-		catch (Exception e)
-		{
-			if (e is AuthFetchException afe) return GracefulException.Accepted(afe.Message);
-			if (e is GracefulException { SuppressLog: true }) return e;
-			logger.LogDebug("Error validating HTTP signature: {error}", e.Message);
-		}
-
-		if (!verified || key == null)
-			return new Optional<User>(null);
-
-		return new Optional<User>(key.User);
-	}
-
-	private class InstanceBlockedException() : GracefulException(HttpStatusCode.Forbidden, "Forbidden",
-	                                                             "Instance is blocked", suppressLog: true);
 }
 
 public class AuthorizedFetchAttribute : Attribute;

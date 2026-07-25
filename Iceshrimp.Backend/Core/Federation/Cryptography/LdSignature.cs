@@ -16,30 +16,41 @@ namespace Iceshrimp.Backend.Core.Federation.Cryptography;
 
 public static class LdSignature
 {
-	public static Task<bool> VerifyAsync(JArray activity, JArray rawActivity, string key, string? keyId = null)
+	public static Task<bool> VerifyAsync(JArray rawActivity, SignatureOptions signature, string key)
+	{
+		if (rawActivity.ToArray() is not [JObject rawObj])
+			throw new GracefulException(HttpStatusCode.UnprocessableEntity, "Invalid activity");
+		return VerifyAsync(rawObj, signature, key);
+	}
+
+	public static SignatureOptions? GetSignature(JArray activity)
 	{
 		if (activity.ToArray() is not [JObject obj])
 			throw new GracefulException(HttpStatusCode.UnprocessableEntity, "Invalid activity");
-		if (rawActivity.ToArray() is not [JObject rawObj])
-			throw new GracefulException(HttpStatusCode.UnprocessableEntity, "Invalid activity");
-		return VerifyAsync(obj, rawObj, key, keyId);
+		
+		return GetSignature(obj);
+	}
+	
+	public static SignatureOptions? GetSignature(JObject activity)
+	{
+		var options    = activity[$"{Constants.W3IdSecurityNs}#signature"];
+		if (options?.ToObject<SignatureOptions[]>() is not { Length: 1 } signatures) return null;
+		var signature = signatures[0];
+		if (signature.Type is not ["_:RsaSignature2017"]) return null;
+		
+		return signature;
 	}
 
-	public static async Task<bool> VerifyAsync(JObject activity, JObject rawActivity, string key, string? keyId = null)
+	public static async Task<bool> VerifyAsync(JObject rawActivity, SignatureOptions signature, string key)
 	{
 		// ReSharper disable once ExplicitCallerInfoArgument
 		using var traceActivity = Telemetry.ActivitySource.StartActivity("LD Signature Verify");
-		traceActivity?.AddTag("ld_signatures.key_id", keyId);
+		traceActivity?.AddTag("ld_signatures.key_id", signature.Creator?.Id);
 		
-		var options    = activity[$"{Constants.W3IdSecurityNs}#signature"];
+		if (signature.Signature is null) return false;
+
 		var rawOptions = rawActivity[$"{Constants.W3IdSecurityNs}#signature"];
 		if (rawOptions is null) return false;
-		if (options?.ToObject<SignatureOptions[]>() is not { Length: 1 } signatures) return false;
-		var signature = signatures[0];
-		if (signature.Type is not ["_:RsaSignature2017"]) return false;
-		if (signature.Signature is null) return false;
-		if (keyId != null && signature.Creator?.Id != keyId)
-			throw new Exception("Creator doesn't match actor keyId");
 
 		var signatureData = await GetSignatureDataAsync(rawActivity, rawOptions);
 		if (signatureData is null) return false;

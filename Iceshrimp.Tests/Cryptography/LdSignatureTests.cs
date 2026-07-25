@@ -28,7 +28,7 @@ public class LdSignatureTests
 	[TestMethod]
 	public async Task RoundtripTest()
 	{
-		var verify = await LdSignature.VerifyAsync(_signed, _signed, _keypair.ExportRSAPublicKeyPem());
+		var verify = await LdSignature.VerifyAsync(_signed, LdSignature.GetSignature(_signed)!, _keypair.ExportRSAPublicKeyPem());
 		verify.Should().BeTrue();
 	}
 
@@ -36,7 +36,7 @@ public class LdSignatureTests
 	public async Task InvalidKeyTest()
 	{
 		var rsa    = RSA.Create();
-		var verify = await LdSignature.VerifyAsync(_signed, _signed, rsa.ExportRSAPublicKeyPem());
+		var verify = await LdSignature.VerifyAsync(_signed, LdSignature.GetSignature(_signed)!, rsa.ExportRSAPublicKeyPem());
 		verify.Should().BeFalse();
 	}
 
@@ -50,7 +50,7 @@ public class LdSignatureTests
 		var expanded = LdHelpers.Expand(data);
 		expanded.Should().NotBeNull();
 
-		var verify = await LdSignature.VerifyAsync(expanded, expanded, _keypair.ExportRSAPublicKeyPem());
+		var verify = await LdSignature.VerifyAsync(expanded, LdSignature.GetSignature(expanded)!, _keypair.ExportRSAPublicKeyPem());
 		verify.Should().BeFalse();
 	}
 
@@ -61,7 +61,7 @@ public class LdSignatureTests
 		data.Should().NotBeNull();
 
 		data.Remove($"{Constants.W3IdSecurityNs}#signature");
-		var verify = await LdSignature.VerifyAsync(data, data, _keypair.ExportRSAPublicKeyPem());
+		var verify = await LdSignature.VerifyAsync(data, LdSignature.GetSignature(data)!, _keypair.ExportRSAPublicKeyPem());
 		verify.Should().BeFalse();
 	}
 
@@ -79,7 +79,7 @@ public class LdSignatureTests
 
 		data[$"{Constants.W3IdSecurityNs}#signature"]![0]![$"{Constants.W3IdSecurityNs}#signatureValue"]![0]!
 			["@value"] += "test";
-		var e = await Assert.ThrowsAsync<FormatException>(async () => await LdSignature.VerifyAsync(data, data,
+		var e = await Assert.ThrowsAsync<FormatException>(async () => await LdSignature.VerifyAsync(data, LdSignature.GetSignature(data)!,
 				                                                            _keypair.ExportRSAPublicKeyPem()));
 
 		e.Message.Should()
@@ -97,7 +97,7 @@ public class LdSignatureTests
 		creator.Should().NotBeNull();
 
 		data[$"{Constants.W3IdSecurityNs}#signature"]![0]!["http://purl.org/dc/terms/creator"]![0]!["@id"] += "test";
-		var verify = await LdSignature.VerifyAsync(data, data, _keypair.ExportRSAPublicKeyPem());
+		var verify = await LdSignature.VerifyAsync(data, LdSignature.GetSignature(data)!, _keypair.ExportRSAPublicKeyPem());
 		verify.Should().BeFalse();
 	}
 }
