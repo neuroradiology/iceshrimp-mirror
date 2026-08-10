@@ -100,17 +100,19 @@ public class InboxValidationMiddleware(
             var res = await sigVerifySvc.ValidateSignatureAsync(ctx, bundle, obj is ASDelete);
             if (res.TryGetResult(out var user) && user.Value != null)
             {
-                ctx.SetActor(user.Value);
-                verified = true;
+                // verify the http signature is from the actor performing this activity
+                if (user.Value.Uri == activity.Actor.Id)
+                {
+                    ctx.SetActor(user.Value);
+                    verified = true;
+                }
             }
 
-            if (res.TryGetError(out error))
-            {
-                if (error is InstanceBlockedException)
-                    throw error;
+            if (res.TryGetError(out error) && error is InstanceBlockedException)
+                throw error;
 
-                // TODO: removed https://iceshrimp.dev/iceshrimp/Iceshrimp.NET/src/commit/8007393f5cc4bd5cd537abe4136d7ffddcb21661/Iceshrimp.Backend/Core/Middleware/InboxValidationMiddleware.cs#:~:text=%28key%3F%2EUser%2EUri%20%21%3D%20null%20%26%26%20activity%2EActor%3F%2EId%20%21%3D%20key%2EUser%2EUri%29
-                // make sure it's OK
+            if (!verified)
+            {
                 if (activity is ASDelete || config.Value.AcceptLdSignatures)
                 {
                     logger.LogDebug("Trying LD signature next...");
