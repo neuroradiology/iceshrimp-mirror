@@ -3284,5 +3284,11 @@ namespace Iceshrimp.Frontend.Localization {
                 return ResourceManager.GetString("Settings_Filters_Heading_Edit", resourceCulture);
             }
         }
+        
+        internal static string Timeline_List {
+            get {
+                return ResourceManager.GetString("Timeline_List", resourceCulture);
+            }
+        }
     }
 }

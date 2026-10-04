@@ -1491,4 +1491,7 @@ Fournir ces journaux aux développeurs sur demande peut aider au débogage.</val
     <data name="User_Badge_FollowedBy" xml:space="preserve">
         <value>Vous suit</value>
     </data>
+    <data name="Timeline_List" xml:space="preserve">
+        <value>Liste</value>
+    </data>
 </root>

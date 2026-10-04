@@ -1639,4 +1639,7 @@
     <data name="Settings_Filters_Heading_Edit" xml:space="preserve">
         <value>Edit filter</value>
     </data>
+    <data name="Timeline_List" xml:space="preserve">
+        <value>List</value>
+    </data>
 </root>

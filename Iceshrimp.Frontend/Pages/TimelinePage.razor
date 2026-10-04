@@ -5,6 +5,7 @@
 @page "/timeline/list/{ListId}"
 @inject TimelineStore                  Store;
 @inject StateService                   State;
+@using System.Diagnostics
 @using System.Web
 @using Iceshrimp.Frontend.Core.Miscellaneous
 @using Iceshrimp.Shared.Schemas.Web
@@ -154,20 +155,13 @@
 @code {
     [Parameter] public string? Timeline { get; set; }
     [Parameter] public string? Instance { get; set; }
-    [Parameter] public string? ListId { get; set; }
-
+    [Parameter] public string? ListId   { get; set; }
+    [Parameter] public string? Tag      { get; set; }
     private bool                           _loaded;
-    private List<NoteResponse>?            NoteResponses   { get; set; }
-    private TimelineStore.Timeline?        CurrentTimeline { get; set; }
     private Menu                           MenuRef         { get; set; } = null!;
     private ElementReference               MenuButton      { get; set; }
-    private VirtualScroller<NoteResponse>? VirtualScroller { get; set; }
     private string?                        CurrentListName { get; set; }
     private List<(string, object)>         ListsAvailable  { get; set; } = [];
-    [Parameter] public string?                        Timeline { get; set; }
-    [Parameter] public string?                        Instance { get; set; }
-    [Parameter] public string?                        Tag      { get; set; }
-    private            bool                           _loaded;
     private            List<NoteResponse>?            NoteResponses   { get; set; }
     private            TimelineStore.Timeline?        CurrentTimeline { get; set; }
     private            VirtualScroller<NoteResponse>? VirtualScroller { get; set; }
@@ -185,7 +179,7 @@
                 "global"                             => new TimelineStore.Timeline(TimelineEnum.Global),
                 "list"                               => new TimelineStore.Timeline(TimelineEnum.List, listId: ListId),
                 "remote"                             => new TimelineStore.Timeline(TimelineEnum.Remote, instance: Instance),
-                null when !string.IsNullOrEmpty(Tag) => SetTimeline(new TimelineStore.Timeline(TimelineEnum.Tag, Tag)),
+                null when !string.IsNullOrEmpty(Tag) => new TimelineStore.Timeline(TimelineEnum.Tag, Tag),
                 _                                    => throw new ArgumentException($"Unknown timeline: {Timeline}")
             });
         }
@@ -243,6 +237,7 @@
         }
         catch (ApiException e)
         {
+            Debug.Assert(e.Response != null, "e.Response != null");
             await GlobalComponentSvc.NoticeDialog?.Display(e.Response.Message ?? Loc["An unknown error occurred"], NoticeDialog.NoticeType.Error)!;
         }
 
@@ -303,7 +298,7 @@
             case TimelineEnum.List:
                 // Could be needed to specify the specific list to subscribe to but work in current state
                  _ = Streaming.SubscribeAsync(TimelineEnum.List);
-                Nav.NavigateTo($"/timeline/list/{timeline.List}");
+                Nav.NavigateTo($"/timeline/list/{HttpUtility.UrlEncode(timeline.List)}");
                 break;
             case TimelineEnum.Remote:
                 _ = Streaming.SubscribeToRemoteFeedAsync(timeline.Remote!);
