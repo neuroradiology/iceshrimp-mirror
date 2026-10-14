@@ -109,7 +109,7 @@ public static class WebApplicationExtensions
 			try
 			{
 				app.Logger.LogInformation("Validating configuration...");
-				provider.GetRequiredService<IStartupValidator>().Validate();
+				await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync();
 			}
 			catch (OptionsValidationException e)
 			{
