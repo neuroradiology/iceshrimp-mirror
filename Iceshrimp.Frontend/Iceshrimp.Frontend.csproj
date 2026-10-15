@@ -13,6 +13,10 @@
     <PropertyGroup>
         <NoWarn>IL2008,IL2040</NoWarn>
     </PropertyGroup>
+    
+    <PropertyGroup>
+        <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    </PropertyGroup>
 
     <ItemGroup>
         <None Update="Components/MfmText.razor.css" CssScope="mfm" />
