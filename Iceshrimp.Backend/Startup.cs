@@ -56,9 +56,7 @@ var config = await app.InitializeAsync(args);
 
 // This determines the order of middleware execution in the request pipeline
 #if DEBUG
-if (app.Environment.IsDevelopment())
-	app.UseWebAssemblyDebugging();
-else
+if (!app.Environment.IsDevelopment())
 	app.UseResponseCompression();
 #else
 app.UseResponseCompression();
