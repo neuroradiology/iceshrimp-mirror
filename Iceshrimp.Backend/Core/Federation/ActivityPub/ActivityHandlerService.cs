@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using AsyncKeyedLock;
 using Iceshrimp.Backend.Core.Configuration;
 using Iceshrimp.Backend.Core.Database;
 using Iceshrimp.Backend.Core.Database.Tables;
@@ -34,6 +35,12 @@ public class ActivityHandlerService(
 	StampService stampSvc
 ) : IScopedService
 {
+	private static readonly AsyncKeyedLocker<string> KeyedLocker = new(o =>
+	{
+		o.PoolSize        = 100;
+		o.PoolInitialFill = 5;
+	});
+
 	public async Task PerformActivityAsync(ASActivity activity, string? inboxUserId, string? authenticatedUserId)
 	{
 		logger.LogDebug("Processing activity: {activity}", activity.Id);
@@ -73,30 +80,33 @@ public class ActivityHandlerService(
 			? await db.Users.IncludeCommonProperties().FirstOrDefaultAsync(p => p.Id == inboxUserId)
 			: null;
 
-		var task = activity switch
+		using (await KeyedLocker.LockAsync(activity.Id))
 		{
-			ASAccept accept     => HandleAcceptAsync(accept, resolvedActor),
-			ASAnnounce announce => HandleAnnounceAsync(announce, resolvedActor),
-			ASBite bite         => HandleBiteAsync(bite, resolvedActor, inboxUser),
-			ASBlock block       => HandleBlockAsync(block, resolvedActor),
-			ASCreate create     => HandleCreateAsync(create, resolvedActor, inboxUser),
-			ASDelete delete     => HandleDeleteAsync(delete, resolvedActor),
-			ASEmojiReact react  => HandleReactAsync(react, resolvedActor),
-			ASFollow follow     => HandleFollowAsync(follow, resolvedActor),
-			ASLike like         => HandleLikeAsync(like, resolvedActor),
-			ASMove move         => HandleMoveAsync(move, resolvedActor),
-			ASReject reject     => HandleRejectAsync(reject, resolvedActor),
-			ASUndo undo         => HandleUndoAsync(undo, resolvedActor),
-			ASUnfollow unfollow => HandleUnfollowAsync(unfollow, resolvedActor),
-			ASUpdate update     => HandleUpdateAsync(update, resolvedActor),
-			ASFlag flag         => HandleFlagAsync(flag, resolvedActor),
-			ASQuoteRequest quoteRequest => HandleQuoteRequestAsync(quoteRequest, resolvedActor),
+			var task = activity switch
+			{
+				ASAccept accept             => HandleAcceptAsync(accept, resolvedActor),
+				ASAnnounce announce         => HandleAnnounceAsync(announce, resolvedActor),
+				ASBite bite                 => HandleBiteAsync(bite, resolvedActor, inboxUser),
+				ASBlock block               => HandleBlockAsync(block, resolvedActor),
+				ASCreate create             => HandleCreateAsync(create, resolvedActor, inboxUser),
+				ASDelete delete             => HandleDeleteAsync(delete, resolvedActor),
+				ASEmojiReact react          => HandleReactAsync(react, resolvedActor),
+				ASFollow follow             => HandleFollowAsync(follow, resolvedActor),
+				ASLike like                 => HandleLikeAsync(like, resolvedActor),
+				ASMove move                 => HandleMoveAsync(move, resolvedActor),
+				ASReject reject             => HandleRejectAsync(reject, resolvedActor),
+				ASUndo undo                 => HandleUndoAsync(undo, resolvedActor),
+				ASUnfollow unfollow         => HandleUnfollowAsync(unfollow, resolvedActor),
+				ASUpdate update             => HandleUpdateAsync(update, resolvedActor),
+				ASFlag flag                 => HandleFlagAsync(flag, resolvedActor),
+				ASQuoteRequest quoteRequest => HandleQuoteRequestAsync(quoteRequest, resolvedActor),
 
-			// Separated for readability
-			_ => throw GracefulException.UnprocessableEntity($"Activity type {activity.Type} is unknown")
-		};
+				// Separated for readability
+				_ => throw GracefulException.UnprocessableEntity($"Activity type {activity.Type} is unknown")
+			};
 
-		await task;
+			await task;
+		}
 	}
 
 	private void UpdateInstanceMetadataInBackground(string host, string webDomain)
