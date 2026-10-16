@@ -12,6 +12,7 @@
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <InvariantGlobalization>true</InvariantGlobalization>
         <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
+        <LangVersion>15.0</LangVersion>
     </PropertyGroup>
 
     <!-- Except low and medium severity vulnerable dependency warnings from TreatWarningsAsErrors, leaving high and critical severity ones intact -->
