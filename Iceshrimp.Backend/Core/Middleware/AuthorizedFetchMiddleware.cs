@@ -64,23 +64,23 @@ public class AuthorizedFetchMiddleware(
 		var res = await ValidateSignatureAsync(ctx);
 
 		// We want to reject blocked instances even if authorized fetch is disabled
-		if (res.TryGetError(out var error) && error is InstanceBlockedException)
-			throw error;
+		if (res is InstanceBlockedException instanceBlockedEx)
+			throw instanceBlockedEx;
 
-		if (res.TryGetResult(out var user) && user.Value != null)
+		if (res is User user)
 		{
-			ctx.SetActor(user.Value);
+			ctx.SetActor(user);
 		}
 		else if (config.Value.AuthorizedFetch)
 		{
-			if (error != null) throw error;
+			if (res is Exception error) throw error;
 			throw new GracefulException(HttpStatusCode.Forbidden, "Request signature validation failed");
 		}
 
 		await next(ctx);
 	}
 
-	private async Task<Result<Optional<User>>> ValidateSignatureAsync(HttpContext ctx)
+	private async Task<OptionalResult<User>> ValidateSignatureAsync(HttpContext ctx)
 	{
 		var request = ctx.Request;
 		var ct      = appLifetime.ApplicationStopping;
@@ -156,9 +156,9 @@ public class AuthorizedFetchMiddleware(
 		}
 
 		if (!verified || key == null)
-			return new Optional<User>(null);
+			return Optional.None;
 
-		return new Optional<User>(key.User);
+		return key.User;
 	}
 
 	private class InstanceBlockedException() : GracefulException(HttpStatusCode.Forbidden, "Forbidden",

@@ -396,9 +396,9 @@ public class UserResolver(
 	{
 		return await ResolveInternalAsync(query, flags) switch
 		{
-			Result<User>.Success result  => result.Result,
-			Result<User>.Failure failure => throw failure.Error,
-			_                            => throw new ArgumentOutOfRangeException()
+			User user       => user,
+			Exception error => throw error,
+			null            => throw new Exception("ResolveInternalAsync returned null without producing an error")
 		};
 	}
 
@@ -409,8 +409,8 @@ public class UserResolver(
 		try
 		{
 			var res = await ResolveInternalAsync(query, flags);
-			if (res.TryGetResult(out var result)) return result;
-			if (!res.TryGetError(out var error)) throw new Exception("Return value neither result nor error");
+			if (res is User user) return user;
+			if (res is not Exception error) throw new Exception("Return value neither result nor error");
 			if (error is GracefulException { StatusCode: HttpStatusCode.NotFound }) return null;
 			errorMessage = error.Message;
 		}
