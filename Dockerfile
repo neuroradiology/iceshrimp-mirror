@@ -8,7 +8,7 @@ ARG IMAGE=${AOT/true/wasm}
 ARG IMAGE=${IMAGE/false/alpine}
 
 ARG RUNNER=${AOT/true/resolute-chiseled}
-ARG RUNNER=${RUNNER/false/alpine} 
+ARG RUNNER=${RUNNER/false/alpine3.24}
 
 FROM --platform=$BUILDPLATFORM iceshrimp.dev/iceshrimp/dotnet-sdk:10.0-$IMAGE AS builder
 WORKDIR /src
