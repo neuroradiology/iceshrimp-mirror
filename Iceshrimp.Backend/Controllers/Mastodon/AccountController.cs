@@ -537,12 +537,32 @@ public class AccountController(
 					return [];
 		}
 
-		return await db.Users
-		               .Where(p => p == account)
-		               .SelectMany(p => p.Followers)
-		               .IncludeCommonProperties()
-		               .Paginate(query, ControllerContext)
-		               .RenderAllForMastodonAsync(userRenderer, user);
+		if (await db.Users.AnyAsync(p => p.Id == query.MaxId || p.Id == query.MinId || p.Id == query.SinceId))
+		{
+			var proper = await db.Followings
+			                     .Where(p => (p.FollowerId == query.MaxId
+			                                 || p.FollowerId == query.MinId
+			                                 || p.FollowerId == query.SinceId)
+									         && p.FolloweeId == account.Id)
+			                     .FirstOrDefaultAsync();
+
+			if (proper != null)
+			{
+				if (query.MaxId != null) query.MaxId     = proper.Id;
+				if (query.MinId != null) query.MinId     = proper.Id;
+				if (query.SinceId != null) query.SinceId = proper.Id;
+			}
+		}
+
+		var followings = await db.Followings
+		                         .Include(p => p.Follower.UserProfile)
+		                         .Where(p => p.Followee == account)
+		                         .Select(p => new EntityWrapper<User> { Id = p.Id, Entity = p.Follower })
+		                         .Paginate(query, ControllerContext)
+		                         .ToListAsync();
+
+		HttpContext.SetPaginationData(followings);
+		return await userRenderer.RenderManyAsync(followings.Select(p => p.Entity), user);
 	}
 
 	[HttpGet("{id}/following")]
@@ -573,12 +593,32 @@ public class AccountController(
 					return [];
 		}
 
-		return await db.Users
-		               .Where(p => p == account)
-		               .SelectMany(p => p.Following)
-		               .IncludeCommonProperties()
-		               .Paginate(query, ControllerContext)
-		               .RenderAllForMastodonAsync(userRenderer, user);
+		if (await db.Users.AnyAsync(p => p.Id == query.MaxId || p.Id == query.MinId || p.Id == query.SinceId))
+		{
+			var proper = await db.Followings
+			                     .Where(p => (p.FolloweeId == query.MaxId
+			                                 || p.FolloweeId == query.MinId
+			                                 || p.FolloweeId == query.SinceId)
+											 && p.FollowerId == account.Id)
+			                     .FirstOrDefaultAsync();
+
+			if (proper != null)
+			{
+				if (query.MaxId != null) query.MaxId     = proper.Id;
+				if (query.MinId != null) query.MinId     = proper.Id;
+				if (query.SinceId != null) query.SinceId = proper.Id;
+			}
+		}
+
+		var followings = await db.Followings
+		                     .Include(p => p.Followee.UserProfile)
+		                     .Where(p => p.Follower == account)
+		                     .Select(p => new EntityWrapper<User> { Id = p.Id, Entity = p.Followee })
+		                     .Paginate(query, ControllerContext)
+		                     .ToListAsync();
+
+		HttpContext.SetPaginationData(followings);
+		return await userRenderer.RenderManyAsync(followings.Select(p => p.Entity), user);
 	}
 
 	[HttpGet("{id}/featured_tags")]
@@ -694,6 +734,24 @@ public class AccountController(
 	public async Task<IEnumerable<AccountEntity>> GetBlockedUsers(MastodonPaginationQuery pq)
 	{
 		var user = HttpContext.GetUserOrFail();
+
+		if (await db.Users.AnyAsync(p => p.Id == pq.MaxId || p.Id == pq.MinId || p.Id == pq.SinceId))
+		{
+			var proper = await db.Blockings
+			                     .Where(p => (p.BlockeeId == pq.MaxId
+			                                 || p.BlockeeId == pq.MinId
+			                                 || p.BlockeeId == pq.SinceId)
+			                                 && p.BlockerId == user.Id)
+			                     .FirstOrDefaultAsync();
+
+			if (proper != null)
+			{
+				if (pq.MaxId != null) pq.MaxId     = proper.Id;
+				if (pq.MinId != null) pq.MinId     = proper.Id;
+				if (pq.SinceId != null) pq.SinceId = proper.Id;
+			}
+		}
+
 		var blocks = await db.Blockings
 		                     .Include(p => p.Blockee.UserProfile)
 		                     .Where(p => p.Blocker == user)
@@ -713,6 +771,24 @@ public class AccountController(
 	public async Task<IEnumerable<AccountEntity>> GetMutedUsers(MastodonPaginationQuery pq)
 	{
 		var user = HttpContext.GetUserOrFail();
+
+		if (await db.Users.AnyAsync(p => p.Id == pq.MaxId || p.Id == pq.MinId || p.Id == pq.SinceId))
+		{
+			var proper = await db.Mutings
+			                     .Where(p => (p.MuteeId == pq.MaxId
+			                                 || p.MuteeId == pq.MinId
+			                                 || p.MuteeId == pq.SinceId)
+											 && p.MuterId == user.Id)
+			                     .FirstOrDefaultAsync();
+
+			if (proper != null)
+			{
+				if (pq.MaxId != null) pq.MaxId     = proper.Id;
+				if (pq.MinId != null) pq.MinId     = proper.Id;
+				if (pq.SinceId != null) pq.SinceId = proper.Id;
+			}
+		}
+
 		var mutes = await db.Mutings
 		                    .Include(p => p.Mutee.UserProfile)
 		                    .Where(p => p.Muter == user)
