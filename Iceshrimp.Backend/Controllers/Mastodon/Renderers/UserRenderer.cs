@@ -30,11 +30,13 @@ public class UserRenderer(
 		User user, UserProfile? profile, User? localUser, UserRendererDto? data = null, bool source = false, bool withFormattedFields = false
 	)
 	{
+		data ??= await GetUserRendererDataAsync([user], localUser);
+
 		var acct = user.Username;
 		if (user.IsRemoteUser)
 			acct += $"@{user.Host}";
 
-		var profileEmoji = data?.Emoji.Where(p => user.Emojis.Contains(p.Id)).ToList() ?? await GetEmojiAsync([user]);
+		var profileEmoji = data.Emoji.Where(p => user.Emojis.Contains(p.Id)).ToList();
 		var mentions     = profile?.Mentions ?? [];
 		var fields = profile?.Fields
 		                    .Select(p => new Field
@@ -47,24 +49,24 @@ public class UserRenderer(
 		                    })
 		                    .ToList() ?? [];
 
-		var canBite = (data?.CanBite ?? await GetCanBiteAsync([user], localUser)).Contains(user.Id);
+		var canBite = data.CanBite.Contains(user.Id);
 
 		var fieldsSource = source
 			? profile?.Fields.Select(p => new Field { Name = p.Name, Value = p.Value }).ToList() ?? []
 			: [];
 
-		var avatarAlt = data?.AvatarAlt.GetValueOrDefault(user.Id);
-		var bannerAlt = data?.BannerAlt.GetValueOrDefault(user.Id);
+		var avatarAlt = data.AvatarAlt.GetValueOrDefault(user.Id);
+		var bannerAlt = data.BannerAlt.GetValueOrDefault(user.Id);
 		
 		string? favicon;
 		string? softwareName;
 		string? softwareVersion;
 		if (user.IsRemoteUser)
 		{
-			var instInfo   = data?.Instance.Where(p => p.Host == user.Host).ToList();
-			favicon         = instInfo!.Select(p => p.GetFaviconAccessUrl(config.Value)).FirstOrDefault() ?? "";
-			softwareName    = instInfo!.Select(p => p.SoftwareName).FirstOrDefault() ?? "";
-			softwareVersion = instInfo!.Select(p => p.SoftwareVersion).FirstOrDefault() ?? "";
+			var instInfo   = data.Instance.Where(p => p.Host == user.Host).ToList();
+			favicon         = instInfo.Select(p => p.GetFaviconAccessUrl(config.Value)).FirstOrDefault() ?? "";
+			softwareName    = instInfo.Select(p => p.SoftwareName).FirstOrDefault() ?? "";
+			softwareVersion = instInfo.Select(p => p.SoftwareVersion).FirstOrDefault() ?? "";
 		}
 		else
 		{
@@ -237,16 +239,23 @@ public class UserRenderer(
 		               .ToListAsync();
 	}
 
+	private async Task<UserRendererDto> GetUserRendererDataAsync(IEnumerable<User> users, User? localUser)
+	{
+		var userList = users.ToList();
+
+		return new UserRendererDto
+		{
+			Emoji     = await GetEmojiAsync(userList),
+			AvatarAlt = await GetAvatarAltAsync(userList),
+			BannerAlt = await GetBannerAltAsync(userList),
+			Instance  = await GetInstanceAsync(userList),
+			CanBite   = await GetCanBiteAsync(userList, localUser)
+		};
+	}
+
 	public async Task<AccountEntity> RenderAsync(User user, User? localUser)
 	{
-		var data = new UserRendererDto
-		{
-			Emoji     = await GetEmojiAsync([user]),
-			AvatarAlt = await GetAvatarAltAsync([user]),
-			BannerAlt = await GetBannerAltAsync([user]),
-			Instance  = await GetInstanceAsync([user]),
-			CanBite   = await GetCanBiteAsync([user], localUser)
-		};
+		var data = await GetUserRendererDataAsync([user], localUser);
 
 		return await RenderAsync(user, user.UserProfile, localUser, data);
 	}
@@ -256,14 +265,7 @@ public class UserRenderer(
 		var userList = users.ToList();
 		if (userList.Count == 0) return [];
 
-		var data = new UserRendererDto
-		{
-			Emoji     = await GetEmojiAsync(userList),
-			AvatarAlt = await GetAvatarAltAsync(userList),
-			BannerAlt = await GetBannerAltAsync(userList),
-			Instance  = await GetInstanceAsync(userList),
-			CanBite   = await GetCanBiteAsync(userList, localUser)
-		};
+		var data = await GetUserRendererDataAsync(userList, localUser);
 
 		return await userList.Select(p => RenderAsync(p, p.UserProfile, localUser, data)).AwaitAllAsync();
 	}
