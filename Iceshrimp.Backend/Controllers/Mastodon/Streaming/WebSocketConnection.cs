@@ -23,19 +23,20 @@ public sealed class WebSocketConnection(
 	CancellationToken ct
 ) : IDisposable
 {
-	private readonly SemaphorePlus               _lock          = new(1);
-	private readonly List<IChannel>              _channels      = [];
-	private readonly WriteLockingHashSet<string> _blockedBy     = [];
-	private readonly WriteLockingHashSet<string> _blocking      = [];
-	private readonly WriteLockingHashSet<string> _muting        = [];
-	public readonly  WriteLockingHashSet<string> MutingRenotes  = [];
-	public readonly  WriteLockingHashSet<string> Following      = [];
-	public readonly  WriteLockingHashSet<string> Bubble         = [];
-	public readonly  WriteLockingList<Filter>    Filters        = [];
-	public readonly  EventService                EventService   = eventSvc;
-	public readonly  IServiceScope               Scope          = scopeFactory.CreateScope();
-	public readonly  OauthToken                  Token          = token;
-	public           HashSet<string>             HiddenFromHome = [];
+	private readonly SemaphorePlus               _lock             = new(1);
+	private readonly List<IChannel>              _channels         = [];
+	private readonly WriteLockingHashSet<string> _blockedBy        = [];
+	private readonly WriteLockingHashSet<string> _blocking         = [];
+	private readonly WriteLockingHashSet<string> _muting           = [];
+	private readonly WriteLockingHashSet<string> _blockedInstances = [];
+	public readonly  WriteLockingHashSet<string> MutingRenotes     = [];
+	public readonly  WriteLockingHashSet<string> Following         = [];
+	public readonly  WriteLockingHashSet<string> Bubble            = [];
+	public readonly  WriteLockingList<Filter>    Filters           = [];
+	public readonly  EventService                EventService      = eventSvc;
+	public readonly  IServiceScope               Scope             = scopeFactory.CreateScope();
+	public readonly  OauthToken                  Token             = token;
+	public           HashSet<string>             HiddenFromHome    = [];
 
 	public void Dispose()
 	{
@@ -48,6 +49,8 @@ public sealed class WebSocketConnection(
 		EventService.UserUnmuted           -= OnUserUnmute;
 		EventService.UserRenotesMuted      -= OnUserRenotesMuted;
 		EventService.UserRenotesUnmuted    -= OnUserRenotesUnmuted;
+		EventService.UserInstanceBlocked   -= OnUserInstanceBlocked;
+		EventService.UserInstanceUnblocked -= OnUserInstanceUnblocked;
 		EventService.UserFollowed          -= OnUserFollow;
 		EventService.UserUnfollowed        -= OnUserUnfollow;
 		EventService.FilterAdded           -= OnFilterAdded;
@@ -83,6 +86,8 @@ public sealed class WebSocketConnection(
 
 		EventService.UserBlocked           += OnUserUnblock;
 		EventService.UserUnblocked         += OnUserBlock;
+		EventService.UserInstanceBlocked   += OnUserInstanceBlocked;
+		EventService.UserInstanceUnblocked += OnUserInstanceUnblocked;
 		EventService.UserMuted             += OnUserMute;
 		EventService.UserUnmuted           += OnUserUnmute;
 		EventService.UserRenotesMuted      += OnUserRenotesMuted;
@@ -114,6 +119,9 @@ public sealed class WebSocketConnection(
 		_muting.AddRange(await db.Mutings.Where(p => p.Muter == Token.User)
 		                         .Select(p => p.MuteeId)
 		                         .ToListAsync());
+		_blockedInstances.AddRange(await db.UserBlockedInstances.Where(p => p.User == Token.User)
+		                                   .Select(p => p.Instance.Host)
+		                                   .ToListAsync());
 		MutingRenotes.AddRange(await db.RenoteMutings.Where(p => p.Muter == Token.User)
 		                                .Select(p => p.MuteeId)
 		                                .ToListAsync());
@@ -302,6 +310,32 @@ public sealed class WebSocketConnection(
 			logger.LogError("Event handler OnUserRenotesUnmuted threw exception: {e}", e);
 		}
 	}
+	
+	private void OnUserInstanceBlocked(UserBlockedInstance blockedInstance)
+	{
+		try
+		{
+			_blockedInstances.Add(blockedInstance.Instance.Host);
+		}
+		catch (Exception e)
+		{
+			var logger = Scope.ServiceProvider.GetRequiredService<Logger<WebSocketConnection>>();
+			logger.LogError("Event handler OnUserInstanceBlocked threw exception: {e}", e);
+		}
+	}
+	
+	private void OnUserInstanceUnblocked(UserBlockedInstance blockedInstance)
+	{
+		try
+		{
+			_blockedInstances.Remove(blockedInstance.Instance.Host);
+		}
+		catch (Exception e)
+		{
+			var logger = Scope.ServiceProvider.GetRequiredService<Logger<WebSocketConnection>>();
+			logger.LogError("Event handler OnUserInstanceBlocked threw exception: {e}", e);
+		}
+	}
 
 	private void OnUserFollow(UserInteraction interaction)
 	{
@@ -433,7 +467,7 @@ public sealed class WebSocketConnection(
 
 	[SuppressMessage("ReSharper", "SuggestBaseTypeForParameter")]
 	public bool IsFiltered(User user) =>
-		_blocking.Contains(user.Id) || _blockedBy.Contains(user.Id) || _muting.Contains(user.Id);
+		_blocking.Contains(user.Id) || _blockedBy.Contains(user.Id) || _muting.Contains(user.Id) || (user.Host == null || _blockedInstances.Contains(user.Host));
 
 	private bool IsFilteredMentions(IReadOnlyCollection<string> userIds) =>
 		_blocking.Intersects(userIds) || _muting.Intersects(userIds);

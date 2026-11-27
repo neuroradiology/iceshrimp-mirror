@@ -18,13 +18,14 @@ namespace Iceshrimp.Backend.SignalR.Helpers;
 [MustDisposeResource]
 public sealed class StreamingConnectionAggregate : IDisposable
 {
-	private readonly WriteLockingHashSet<string> _connectionIds = [];
-	private readonly WriteLockingHashSet<string> _blockedBy     = [];
-	private readonly WriteLockingHashSet<string> _blocking      = [];
-	private readonly WriteLockingHashSet<string> _following     = [];
-	private readonly WriteLockingHashSet<string> _muting        = [];
-	private readonly WriteLockingHashSet<string> _mutingRenotes = [];
-	private readonly WriteLockingHashSet<string> _bubble        = [];
+	private readonly WriteLockingHashSet<string> _connectionIds    = [];
+	private readonly WriteLockingHashSet<string> _blockedBy        = [];
+	private readonly WriteLockingHashSet<string> _blocking         = [];
+	private readonly WriteLockingHashSet<string> _blockedInstances = [];
+	private readonly WriteLockingHashSet<string> _following        = [];
+	private readonly WriteLockingHashSet<string> _muting           = [];
+	private readonly WriteLockingHashSet<string> _mutingRenotes    = [];
+	private readonly WriteLockingHashSet<string> _bubble           = [];
 
 	private readonly IHubContext<StreamingHub, IStreamingHubClient> _hub;
 	private readonly ILogger                                        _logger;
@@ -100,6 +101,9 @@ public sealed class StreamingConnectionAggregate : IDisposable
 			if (wrapped == null) return;
 			var recipients = FindRecipients(data.note);
 			if (recipients.connectionIds.Count == 0) return;
+
+			if (data.note.UserHost != null && _blockedInstances.Contains(data.note.UserHost))
+				return;
 
 			if (data.note.Reply != null)
 			{
@@ -288,14 +292,16 @@ public sealed class StreamingConnectionAggregate : IDisposable
 
 	private async Task InitializeAsync()
 	{
-		_eventService.UserBlocked        += OnUserBlock;
-		_eventService.UserUnblocked      += OnUserUnblock;
-		_eventService.UserMuted          += OnUserMute;
-		_eventService.UserUnmuted        += OnUserUnmute;
-		_eventService.UserRenotesMuted   += OnUserRenotesMuted;
-		_eventService.UserRenotesUnmuted += OnUserRenotesUnmuted;
-		_eventService.UserFollowed       += OnUserFollow;
-		_eventService.UserUnfollowed     += OnUserUnfollow;
+		_eventService.UserBlocked           += OnUserBlock;
+		_eventService.UserUnblocked         += OnUserUnblock;
+		_eventService.UserInstanceBlocked   += OnUserInstanceBlocked;
+		_eventService.UserInstanceUnblocked += OnUserInstanceUnblocked;
+		_eventService.UserMuted             += OnUserMute;
+		_eventService.UserUnmuted           += OnUserUnmute;
+		_eventService.UserRenotesMuted      += OnUserRenotesMuted;
+		_eventService.UserRenotesUnmuted    += OnUserRenotesUnmuted;
+		_eventService.UserFollowed          += OnUserFollow;
+		_eventService.UserUnfollowed        += OnUserUnfollow;
 
 		await InitializeRelationshipsAsync();
 
@@ -325,6 +331,9 @@ public sealed class StreamingConnectionAggregate : IDisposable
 		_blockedBy.AddRange(await db.Blockings.Where(p => p.Blockee == _user)
 		                            .Select(p => p.BlockerId)
 		                            .ToListAsync());
+		_blockedInstances.AddRange(await db.UserBlockedInstances.Where(p => p.User == _user)
+		                                   .Select(p => p.Instance.Host)
+		                                   .ToListAsync());
 		_muting.AddRange(await db.Mutings.Where(p => p.Muter == _user)
 		                         .Select(p => p.MuteeId)
 		                         .ToListAsync());
@@ -458,6 +467,30 @@ public sealed class StreamingConnectionAggregate : IDisposable
 		catch (Exception e)
 		{
 			_logger.LogError("Event handler OnUserRenotesUnmuted threw exception: {e}", e);
+		}
+	}
+	
+	private void OnUserInstanceBlocked(UserBlockedInstance blockedInstance)
+	{
+		try
+		{
+			_blockedInstances.Add(blockedInstance.Instance.Host);
+		}
+		catch (Exception e)
+		{
+			_logger.LogError("Event handler OnUserInstanceBlocked threw exception: {e}", e);
+		}
+	}
+	
+	private void OnUserInstanceUnblocked(UserBlockedInstance unblockedInstance)
+	{
+		try
+		{
+			_blockedInstances.Remove(unblockedInstance.Instance.Host);
+		}
+		catch (Exception e)
+		{
+			_logger.LogError("Event handler OnUserInstanceUnblocked threw exception: {e}", e);
 		}
 	}
 
