@@ -2,6 +2,7 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using EntityFrameworkCore.Projectables;
 using Iceshrimp.Backend.Core.Configuration;
+using Iceshrimp.Shared.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,7 +14,7 @@ namespace Iceshrimp.Backend.Core.Database.Tables;
 [Index(nameof(Host), IsUnique = true)]
 [Index(nameof(IncomingFollows))]
 [Index(nameof(OutgoingFollows))]
-public class Instance
+public class Instance : IIdentifiable
 {
 	[Key]
 	[Column("id")]
@@ -105,6 +106,9 @@ public class Instance
 	[NotMapped]
 	[Projectable]
 	public bool NeedsUpdate => InfoUpdatedAt == null || InfoUpdatedAt < DateTime.Now - TimeSpan.FromHours(24);
+	
+	[InverseProperty(nameof(UserBlockedInstance.Instance))]
+	public virtual ICollection<UserBlockedInstance> UserBlockings { get; set; } = new List<UserBlockedInstance>();
 
 	public string? GetFaviconAccessUrl(Config.InstanceSection config)
 		=> FaviconUrl != null ? $"https://{config.WebDomain}/media/favicon/{Id}" : null;

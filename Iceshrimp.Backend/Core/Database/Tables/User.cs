@@ -440,6 +440,9 @@ public class User : IIdentifiable
 
 	[InverseProperty(nameof(RenoteMuting.Muter))]
 	public virtual ICollection<RenoteMuting> RenoteMutingMuters { get; set; } = new List<RenoteMuting>();
+	
+	[InverseProperty(nameof(UserBlockedInstance.User))]
+	public virtual ICollection<UserBlockedInstance> InstanceBlockings { get; set; } = new List<UserBlockedInstance>();
 
 	[InverseProperty(nameof(Session.User))]
 	public virtual ICollection<Session> Sessions { get; set; } = new List<Session>();
@@ -505,6 +508,8 @@ public class User : IIdentifiable
 	[NotMapped] public bool? PrecomputedIsRequestedBy { get; set; }
 
 	[NotMapped] public bool? PrecomputedMutedRenotes { get; set; }
+	
+	[NotMapped] public bool? PrecomputedDomainBlocking { get; set; }
 
 	[NotMapped] public string? PrecomputedMemo { get; set; }
 
@@ -633,6 +638,13 @@ public class User : IIdentifiable
 	public User WithPrecomputedMutedRenotes(bool mutedRenotes)
 	{
 		PrecomputedMutedRenotes = mutedRenotes;
+
+		return this;
+	}
+	
+	public User WithPrecomputedDomainBlocking(bool domainBlocking)
+	{
+		PrecomputedDomainBlocking = domainBlocking;
 
 		return this;
 	}

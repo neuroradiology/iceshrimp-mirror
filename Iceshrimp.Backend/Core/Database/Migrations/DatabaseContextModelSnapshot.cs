@@ -19,7 +19,7 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.7")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "antenna_src_enum", new[] { "home", "all", "users", "list", "group", "instances" });
@@ -4483,6 +4483,34 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.ToTable("user");
                 });
 
+            modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.UserBlockedInstance", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("InstanceId")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("instance_id");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstanceId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("user_blocked_instance");
+                });
+
             modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.UserGroup", b =>
                 {
                     b.Property<string>("Id")
@@ -6066,6 +6094,25 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.Navigation("Banner");
                 });
 
+            modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.UserBlockedInstance", b =>
+                {
+                    b.HasOne("Iceshrimp.Backend.Core.Database.Tables.Instance", "Instance")
+                        .WithMany("UserBlockings")
+                        .HasForeignKey("InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Iceshrimp.Backend.Core.Database.Tables.User", "User")
+                        .WithMany("InstanceBlockings")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Instance");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.UserGroup", b =>
                 {
                     b.HasOne("Iceshrimp.Backend.Core.Database.Tables.User", "User")
@@ -6316,6 +6363,11 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.Navigation("GalleryLikes");
                 });
 
+            modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.Instance", b =>
+                {
+                    b.Navigation("UserBlockings");
+                });
+
             modelBuilder.Entity("Iceshrimp.Backend.Core.Database.Tables.Note", b =>
                 {
                     b.Navigation("ChannelNotePins");
@@ -6419,6 +6471,8 @@ namespace Iceshrimp.Backend.Core.Database.Migrations
                     b.Navigation("IncomingFollowRequests");
 
                     b.Navigation("IncomingMutes");
+
+                    b.Navigation("InstanceBlockings");
 
                     b.Navigation("Markers");
 

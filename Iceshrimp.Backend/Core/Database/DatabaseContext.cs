@@ -88,6 +88,7 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options)
 	public virtual DbSet<Webhook>              Webhooks              { get; init; } = null!;
 	public virtual DbSet<AllowedInstance>      AllowedInstances      { get; init; } = null!;
 	public virtual DbSet<BlockedInstance>      BlockedInstances      { get; init; } = null!;
+	public virtual DbSet<UserBlockedInstance>  UserBlockedInstances  { get; init; } = null!;
 	public virtual DbSet<MetaStoreEntry>       MetaStore             { get; init; } = null!;
 	public virtual DbSet<CacheEntry>           CacheStore            { get; init; } = null!;
 	public virtual DbSet<Job>                  Jobs                  { get; init; } = null!;
