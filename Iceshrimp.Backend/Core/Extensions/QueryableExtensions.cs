@@ -327,6 +327,7 @@ public static class QueryableExtensions
 		var id = query.Select(p => p.Id);
 		var memo = db.UserMemos
 		             .Where(m => m.ByUserId == user.Id && id.Contains(m.TargetUserId));
+		var userBlockedInstances = db.UserBlockedInstances.Where(p => p.User == user);
 		// note to anyone reading messing with this in the future:
 		// the memo.FirstOrDefault is inside this Select so it's not run synchronously - please keep it in there!
 		return query.Select(p => p.WithPrecomputedMemo(memo
@@ -337,7 +338,8 @@ public static class QueryableExtensions
 		                          .WithPrecomputedMuteStatus(p.IsMuting(user), p.IsMutedBy(user))
 		                          .WithPrecomputedFollowStatus(p.IsFollowing(user), p.IsFollowedBy(user),
 		                                                       p.IsRequested(user), p.IsRequestedBy(user))
-		                          .WithPrecomputedMutedRenotes(p.MutedRenotes(user)));
+		                          .WithPrecomputedMutedRenotes(p.MutedRenotes(user))
+		                          .WithPrecomputedDomainBlocking(userBlockedInstances.Any(m => m.Instance.Host == p.Host)));
 	}
 
 	public static IQueryable<Notification> FilterHiddenNotifications(
@@ -348,20 +350,20 @@ public static class QueryableExtensions
 		var mutes  = db.Mutings.Where(i => i.Muter == user).Select(p => p.MuteeId);
 		var hidden = blocks.Concat(mutes);
 
-		return query.Where(p => !hidden.Contains(p.NotifierId) && (p.Note == null || !hidden.Contains(p.Note.Id)));
+		return query.Where(p => !hidden.Contains(p.NotifierId) && (p.Note == null || !hidden.Contains(p.Note.Id)))
+		            .FilterUserBlockedInstances(user, db);
 	}
 
 	extension(IQueryable<Note> query)
 	{
 		public IQueryable<Note> FilterHiddenConversations(User user, DatabaseContext db)
 		{
-			//TODO: handle muted instances
-
 			var blocks = db.Blockings.Where(i => i.Blocker == user).Select(p => p.BlockeeId);
 			var mutes  = db.Mutings.Where(i => i.Muter == user).Select(p => p.MuteeId);
 			var hidden = blocks.Concat(mutes);
 
-			return query.Where(p => p.VisibleUserIds.IsDisjoint(hidden));
+			return query.Where(p => p.VisibleUserIds.IsDisjoint(hidden))
+			            .FilterUserBlockedInstances(user, db);
 		}
 
 		public IQueryable<Note> FilterMutedThreads(User user, DatabaseContext db)
@@ -374,14 +376,34 @@ public static class QueryableExtensions
 		{
 			return query.Where(p => !p.IsPureRenote || !p.User.MutedRenotes(user));
 		}
+		
+		public IQueryable<Note> FilterUserBlockedInstances(User user, DatabaseContext db)
+		{
+			var blockedInstances = db.UserBlockedInstances.Where(p => p.User == user)
+			                         .Select(p => p.Instance.Host);
+
+			return query.Where(p => !p.VisibilityIsPublicOrHome || !blockedInstances.Contains(p.UserHost));
+		}
 	}
 
-	public static IQueryable<Notification> FilterMutedThreads(
-		this IQueryable<Notification> query, User user, DatabaseContext db
-	)
+	extension(IQueryable<Notification> query)
 	{
-		return query.Where(p => p.Note == null ||
-		                        !db.NoteThreadMutings.Any(m => m.User == user && m.ThreadId == p.Note.ThreadId));
+		public IQueryable<Notification> FilterMutedThreads(
+			User user, DatabaseContext db
+		)
+		{
+			return query.Where(p => p.Note == null ||
+			                        !db.NoteThreadMutings.Any(m => m.User == user && m.ThreadId == p.Note.ThreadId));
+		}
+
+		public IQueryable<Notification> FilterUserBlockedInstances(
+			User user, DatabaseContext db
+		)
+		{
+			var blockedInstances = db.UserBlockedInstances.Where(p => p.UserId == user.Id).Select(p => p.Instance.Host);
+
+			return query.Where(p => p.Note == null || !blockedInstances.Contains(p.Note.UserHost));
+		}
 	}
 
 	private static (IQueryable<string> hidden, IQueryable<string>? mentionsHidden) FilterHiddenInternal(
@@ -392,8 +414,6 @@ public static class QueryableExtensions
 		string? except = null
 	)
 	{
-		//TODO: handle muted instances
-
 		var                 hidden         = db.Blockings.Where(p => p.Blockee == user).Select(p => p.BlockerId);
 		IQueryable<string>? mentionsHidden = null;
 
@@ -478,7 +498,8 @@ public static class QueryableExtensions
 		var (hidden, mentionsHidden) = FilterHiddenInternal(user, db, filterOutgoingBlocks, filterMutes,
 		                                                    filterHiddenListMembers, except);
 
-		return query.Where(FilterHiddenExpr(hidden, mentionsHidden, filterMentions));
+		return query.Where(FilterHiddenExpr(hidden, mentionsHidden, filterMentions))
+		            .FilterUserBlockedInstances(user, db);
 	}
 
 	[Projectable]
