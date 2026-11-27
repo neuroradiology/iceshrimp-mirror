@@ -14,7 +14,7 @@ namespace Iceshrimp.Backend.Core.Database.Tables;
 [Index(nameof(Host), IsUnique = true)]
 [Index(nameof(IncomingFollows))]
 [Index(nameof(OutgoingFollows))]
-public class Instance : IIdentifiable
+public class Instance
 {
 	[Key]
 	[Column("id")]

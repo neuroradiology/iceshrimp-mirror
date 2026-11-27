@@ -777,16 +777,18 @@ public class AccountController(
 	[Authorize("read:blocks")]
 	[LinkPagination(100, 200)]
 	[ProducesResults(HttpStatusCode.OK)]
-	public async Task<List<string>> GetUserBlockedDomains(MastodonPaginationQuery pq)
+	public async Task<IEnumerable<string>> GetBlockedDomains(MastodonPaginationQuery pq)
 	{
 		var user = HttpContext.GetUserOrFail();
-		
-		var blockedInstances = db.UserBlockedInstances.Where(p => p.UserId == user.Id).Select(p => p.Instance.Host);
 
-		return await db.Instances.Where(p => blockedInstances.Contains(p.Host))
-		               .Paginate(pq, ControllerContext)
-		               .Select(p => p.Host)
-		               .ToListAsync();
+		var blockedInstances = await db.UserBlockedInstances.Where(p => p.User == user)
+		                               .Include(p => p.Instance)
+		                               .Paginate(pq, ControllerContext)
+		                               .ToListAsync();
+		
+		HttpContext.SetPaginationData(blockedInstances);
+
+		return blockedInstances.Select(p => p.Instance.Host);
 	}
 	
 	[HttpPost("/api/v1/domain_blocks")]

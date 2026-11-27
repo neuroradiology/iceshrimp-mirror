@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Iceshrimp.Shared.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Iceshrimp.Backend.Core.Database.Tables;
@@ -7,7 +8,7 @@ namespace Iceshrimp.Backend.Core.Database.Tables;
 [Index(nameof(UserId))]
 [Index(nameof(InstanceId))]
 [Table("user_blocked_instance")]
-public class UserBlockedInstance
+public class UserBlockedInstance : IIdentifiable
 {
 	[Key]
 	[Column("id")]
