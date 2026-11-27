@@ -8,28 +8,30 @@ public class EventService : ISingletonService
 {
 	public delegate void EventHandler<in TArgs>(TArgs e);
 
-	public event EventHandler<Note>?            NotePublished;
-	public event EventHandler<Note>?            NoteUpdated;
-	public event EventHandler<Note>?            NoteDeleted;
-	public event EventHandler<NoteInteraction>? NoteLiked;
-	public event EventHandler<NoteInteraction>? NoteUnliked;
-	public event EventHandler<NoteReaction>?    NoteReacted;
-	public event EventHandler<NoteReaction>?    NoteUnreacted;
-	public event EventHandler<UserInteraction>? UserFollowed;
-	public event EventHandler<UserInteraction>? UserUnfollowed;
-	public event EventHandler<UserInteraction>? UserBlocked;
-	public event EventHandler<UserInteraction>? UserUnblocked;
-	public event EventHandler<UserInteraction>? UserMuted;
-	public event EventHandler<UserInteraction>? UserUnmuted;
-	public event EventHandler<UserInteraction>? UserRenotesMuted;
-	public event EventHandler<UserInteraction>? UserRenotesUnmuted;
-	public event EventHandler<Notification>?    Notification;
-	public event EventHandler<Filter>?          FilterAdded;
-	public event EventHandler<Filter>?          FilterRemoved;
-	public event EventHandler<Filter>?          FilterUpdated;
-	public event EventHandler<UserList>?        ListMembersUpdated;
-	public event EventHandler<BubbleInstance>?  BubbleInstanceAdded;
-	public event EventHandler<BubbleInstance>?  BubbleInstanceRemoved;
+	public event EventHandler<Note>?                NotePublished;
+	public event EventHandler<Note>?                NoteUpdated;
+	public event EventHandler<Note>?                NoteDeleted;
+	public event EventHandler<NoteInteraction>?     NoteLiked;
+	public event EventHandler<NoteInteraction>?     NoteUnliked;
+	public event EventHandler<NoteReaction>?        NoteReacted;
+	public event EventHandler<NoteReaction>?        NoteUnreacted;
+	public event EventHandler<UserInteraction>?     UserFollowed;
+	public event EventHandler<UserInteraction>?     UserUnfollowed;
+	public event EventHandler<UserInteraction>?     UserBlocked;
+	public event EventHandler<UserInteraction>?     UserUnblocked;
+	public event EventHandler<UserBlockedInstance>? UserInstanceBlocked;
+	public event EventHandler<UserBlockedInstance>? UserInstanceUnblocked;
+	public event EventHandler<UserInteraction>?     UserMuted;
+	public event EventHandler<UserInteraction>?     UserUnmuted;
+	public event EventHandler<UserInteraction>?     UserRenotesMuted;
+	public event EventHandler<UserInteraction>?     UserRenotesUnmuted;
+	public event EventHandler<Notification>?        Notification;
+	public event EventHandler<Filter>?              FilterAdded;
+	public event EventHandler<Filter>?              FilterRemoved;
+	public event EventHandler<Filter>?              FilterUpdated;
+	public event EventHandler<UserList>?            ListMembersUpdated;
+	public event EventHandler<BubbleInstance>?      BubbleInstanceAdded;
+	public event EventHandler<BubbleInstance>?      BubbleInstanceRemoved;
 
 	public void RaiseNotePublished(Note note)                => NotePublished?.Invoke(note);
 	public void RaiseNoteUpdated(Note note)                  => NoteUpdated?.Invoke(note);
@@ -61,6 +63,12 @@ public class EventService : ISingletonService
 
 	public void RaiseUserUnblocked(User actor, User obj)
 		=> UserUnblocked?.Invoke(new UserInteraction { Actor = actor, Object = obj });
+	
+	public void RaiseUserInstanceBlocked(UserBlockedInstance blockedInstance)
+		=> UserInstanceBlocked?.Invoke(blockedInstance);
+	
+	public void RaiseUserInstanceUnblocked(UserBlockedInstance unblockedInstance)
+		=> UserInstanceUnblocked?.Invoke(unblockedInstance);
 
 	public void RaiseUserMuted(User actor, User obj)
 		=> UserMuted?.Invoke(new UserInteraction { Actor = actor, Object = obj });

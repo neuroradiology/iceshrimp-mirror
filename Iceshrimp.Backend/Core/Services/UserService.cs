@@ -1479,6 +1479,47 @@ public class UserService(
 			await deliverSvc.DeliverToAsync(activity, blocker, blockee);
 		}
 	}
+
+	public async Task BlockInstanceAsync(User user, Instance blockedInstance)
+	{
+		if (await db.UserBlockedInstances.AnyAsync(p => p.Instance == blockedInstance && p.User == user))
+			return;
+		
+		var dbBlockedInstance = new UserBlockedInstance
+		{
+			Id = IdHelpers.GenerateSnowflakeId(),
+			InstanceId = blockedInstance.Id,
+			UserId = user.Id
+		};
+
+		await db.AddAsync(dbBlockedInstance);
+		await db.SaveChangesAsync();
+		
+		eventSvc.RaiseUserInstanceBlocked(dbBlockedInstance);
+
+		var followers = await db.Followings.Where(p => p.Followee == user)
+		                  .Select(p => p.Follower)
+		                  .PrecomputeRelationshipData(user, db)
+		                  .ToListAsync();
+
+		foreach (var follower in followers)
+		{
+			await RemoveFromFollowersAsync(user, follower);
+		}
+	}
+	
+	public async Task UnblockInstanceAsync(User user, Instance blockedInstance)
+	{
+		var dbBlockedInstance = await db.UserBlockedInstances.Where(p => p.Instance == blockedInstance && p.User == user)
+		                                .FirstOrDefaultAsync();
+		if (dbBlockedInstance == null)
+			return;
+
+		db.Remove(dbBlockedInstance);
+		await db.SaveChangesAsync();
+		
+		eventSvc.RaiseUserInstanceUnblocked(dbBlockedInstance);
+	}
 	
 	public async Task SetUserMemoAsync(User user, User target, string memoText)
 	{
