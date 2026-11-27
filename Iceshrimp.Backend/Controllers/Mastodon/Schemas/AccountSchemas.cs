@@ -132,4 +132,11 @@ public abstract class AccountSchemas
 		[B(Name = "reblogs")]
 		public bool? Reblogs { get; set; }
 	}
+	
+	public class AccountBlockDomainRequest
+	{
+		[J("domain")]
+		[B(Name = "domain")]
+		public required string Domain { get; set; }
+	}
 }

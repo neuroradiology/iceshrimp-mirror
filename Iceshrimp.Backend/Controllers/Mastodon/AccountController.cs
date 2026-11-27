@@ -315,6 +315,9 @@ public class AccountController(
 		                       .FirstOrDefaultAsync()
 		               ?? throw GracefulException.RecordNotFound();
 
+		if (await db.UserBlockedInstances.AnyAsync(p => p.User == user && p.Instance.Host == followee.Host))
+			throw GracefulException.Forbidden("You cannot follow a user on an instance you've blocked");
+
 		if ((followee.PrecomputedIsBlockedBy ?? true) || (followee.PrecomputedIsBlocking ?? true))
 			throw GracefulException.Forbidden("This action is not allowed");
 
@@ -769,6 +772,56 @@ public class AccountController(
 		               .FirstOrDefaultAsync()
 		       ?? throw GracefulException.RecordNotFound();
 	}
+	
+	[HttpGet("/api/v1/domain_blocks")]
+	[Authorize("read:blocks")]
+	[LinkPagination(100, 200)]
+	[ProducesResults(HttpStatusCode.OK)]
+	public async Task<List<string>> GetUserBlockedDomains(MastodonPaginationQuery pq)
+	{
+		var user = HttpContext.GetUserOrFail();
+		
+		var blockedInstances = db.UserBlockedInstances.Where(p => p.UserId == user.Id).Select(p => p.Instance.Host);
+
+		return await db.Instances.Where(p => blockedInstances.Contains(p.Host))
+		               .Paginate(pq, ControllerContext)
+		               .Select(p => p.Host)
+		               .ToListAsync();
+	}
+	
+	[HttpPost("/api/v1/domain_blocks")]
+	[Authorize("write:blocks")]
+	[ProducesResults(HttpStatusCode.OK)]
+	[ProducesErrors(HttpStatusCode.NotFound)]
+	public async Task<object> BlockDomain([FromHybrid] AccountSchemas.AccountBlockDomainRequest request)
+	{
+		var user = HttpContext.GetUserOrFail();
+
+		var instance = await db.Instances.Where(p => p.Host == request.Domain)
+		                       .FirstOrDefaultAsync()
+		               ?? throw GracefulException.NotFound("Instance domain not found");
+
+		await userSvc.BlockInstanceAsync(user, instance);
+
+		return new object();
+	}
+	
+	[HttpDelete("/api/v1/domain_blocks")]
+	[Authorize("write:blocks")]
+	[ProducesResults(HttpStatusCode.OK)]
+	[ProducesErrors(HttpStatusCode.NotFound)]
+	public async Task<object> UnblockDomain([FromHybrid] AccountSchemas.AccountBlockDomainRequest request)
+	{
+		var user = HttpContext.GetUserOrFail();
+
+		var instance = await db.Instances.Where(p => p.Host == request.Domain)
+		                       .FirstOrDefaultAsync()
+		               ?? throw GracefulException.NotFound("Instance domain not found");
+
+		await userSvc.UnblockInstanceAsync(user, instance);
+
+		return new object();
+	}
 
 	[HttpGet("lookup")]
 	[ProducesResults(HttpStatusCode.OK)]
@@ -799,7 +852,7 @@ public class AccountController(
 			Endorsed            = false, //FIXME
 			Note                = u.PrecomputedMemo ?? "",
 			Notifying           = false, //FIXME
-			DomainBlocking      = false, //FIXME
+			DomainBlocking      = u.PrecomputedDomainBlocking ?? false,
 			MutingNotifications = false, //FIXME
 			ShowingReblogs      = !u.PrecomputedMutedRenotes ?? true
 		};
