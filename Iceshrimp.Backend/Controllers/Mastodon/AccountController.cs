@@ -46,7 +46,7 @@ public class AccountController(
 	public async Task<AccountEntity> VerifyUserCredentials()
 	{
 		var user = HttpContext.GetUserOrFail();
-		return await userRenderer.RenderAsync(user, user.UserProfile, user, source: true, withFormattedFields: false);
+		return await userRenderer.RenderAsync(user, user, source: true, withFormattedFields: false);
 	}
 	
 	[HttpGet("/api/v1/profile")]
@@ -55,7 +55,7 @@ public class AccountController(
 	public async Task<AccountEntity> GetCurrentUserProfile()
 	{
 		var user = HttpContext.GetUserOrFail();
-		return await userRenderer.RenderAsync(user, user.UserProfile, user, source: true, withFormattedFields: true);
+		return await userRenderer.RenderAsync(user, user, source: true, withFormattedFields: true);
 	}
 
 	private async Task<AccountEntity> UpdateUserProfileInternal(AccountSchemas.AccountUpdateRequest request, User user, bool withFormattedFields)
@@ -170,7 +170,7 @@ public class AccountController(
 		}
 
 		user = await userSvc.UpdateLocalUserAsync(user, prevAvatarId, prevBannerId);
-		return await userRenderer.RenderAsync(user, user.UserProfile, user, source: true, withFormattedFields: withFormattedFields);
+		return await userRenderer.RenderAsync(user, user, source: true, withFormattedFields: withFormattedFields);
 	}
 
 	[HttpPatch("update_credentials")]

@@ -23,14 +23,11 @@ public class UserRenderer(
 {
 	private readonly string _transparent = $"https://{config.Value.WebDomain}/assets/transparent.png";
 
-	public Task<AccountEntity> RenderAsync(User user, UserProfile? profile, User? localUser, bool source = false, bool withFormattedFields = false)
-		=> RenderAsync(user, profile, localUser, null, source, withFormattedFields);
-
 	private async Task<AccountEntity> RenderAsync(
-		User user, UserProfile? profile, User? localUser, UserRendererDto? data = null, bool source = false, bool withFormattedFields = false
+		User user, User? localUser, UserRendererDto data, bool source = false, bool withFormattedFields = false
 	)
 	{
-		data ??= await GetUserRendererDataAsync([user], localUser);
+		var profile = user.UserProfile;
 
 		var acct = user.Username;
 		if (user.IsRemoteUser)
@@ -253,11 +250,11 @@ public class UserRenderer(
 		};
 	}
 
-	public async Task<AccountEntity> RenderAsync(User user, User? localUser)
+	public async Task<AccountEntity> RenderAsync(User user, User? localUser, bool source = false, bool withFormattedFields = false)
 	{
 		var data = await GetUserRendererDataAsync([user], localUser);
 
-		return await RenderAsync(user, user.UserProfile, localUser, data);
+		return await RenderAsync(user, localUser, data, source, withFormattedFields);
 	}
 
 	public async Task<IEnumerable<AccountEntity>> RenderManyAsync(IEnumerable<User> users, User? localUser)
@@ -267,7 +264,7 @@ public class UserRenderer(
 
 		var data = await GetUserRendererDataAsync(userList, localUser);
 
-		return await userList.Select(p => RenderAsync(p, p.UserProfile, localUser, data)).AwaitAllAsync();
+		return await userList.Select(p => RenderAsync(p, localUser, data)).AwaitAllAsync();
 	}
 
 	private class UserRendererDto
