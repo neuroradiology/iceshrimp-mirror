@@ -45,7 +45,8 @@ public static class LdHelpers
 		DisallowedKeywords = ["@reverse", "@graph", "@included"],
 
 		// separated for readability
-		RemoveUnusedInlineContextProperties = true
+		RemoveUnusedInlineContextProperties = true,
+		SafeMode = true
 	};
 
 	public static readonly JsonSerializerSettings JsonSerializerSettings = new()
@@ -156,11 +157,11 @@ public static class LdHelpers
 
 	public static string Canonicalize(JArray json)
 	{
-		return JsonLdProcessor.Canonicalize(json);
+		return JsonLdProcessor.Canonicalize(json, safeMode: true);
 	}
 
 	public static string Canonicalize(JObject json)
 	{
-		return JsonLdProcessor.Canonicalize([json]);
+		return JsonLdProcessor.Canonicalize([json], safeMode: true);
 	}
 }
